@@ -8,6 +8,23 @@ const SESSION = {
   props: { modes: ['focus'] },
 } as const
 
+const BESIDE = {
+  plugin: 'model-effort-picker',
+  component: 'BesidePrompt',
+  requestId: 'site:beside-prompt',
+  props: {
+    maxColumns: 0,
+    floatRows: 14,
+    floatColumns: 80,
+    isWorking: false,
+    view: {},
+  },
+} as const
+
+// picker.tsx のマス目の座標(名前 12 桁、1 マス 6 桁)
+const at = (row: number, column: number) =>
+  ({ type: 'down', x: 12 + column * 6 + 2, y: row, button: 'left' }) as const
+
 const STEP = {
   turnId: 't1',
   index: 0,
@@ -143,62 +160,76 @@ test('応答モデルがちゃうときはチップに ⚠ が付く', async ($,
 })
 
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`浮いたマス目から1クリックで選ぶ (${surface})`, async ($, on) => {
+  test(`チップで開いて、浮いたマス目から1クリックで選ぶ (${surface})`, async ($, on) => {
     mock.store(on)
     const requests = engine(on)
-    const ui = await $.ui.mount({ ...SESSION, surface })
+    const chip = await $.ui.mount({ ...SESSION, surface })
+    const float = await $.ui.mount({ ...BESIDE, surface })
 
-    expect(await ui.find({ type: 'Text', text: /focus/ })).toBeDefined()
+    // 閉じてる間はチップだけ
+    expect(await chip.find({ type: 'Text', text: /focus/ })).toBeDefined()
     expect(
-      await ui.find({ type: 'Button', text: /Sonnet 9 · 中/ }),
+      await chip.find({ type: 'Button', text: /Sonnet 9 · 中/ }),
     ).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Haiku 1/ })).toBeUndefined()
+    expect(await float.find({ type: 'Client' })).toBeUndefined()
 
-    await ui.press({ key: 'claude-opus-9:high' })
+    // 0 行目 = Opus 9、2 列目 = 高
+    await chip.press({ key: 'chip' })
+    expect(await float.find({ type: 'Client' })).toBeDefined()
+    await float.pointer(at(0, 2))
+    expect(await float.find({ type: 'Client' })).toBeUndefined()
     await run($.turn.step(STEP))
     expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'high' }])
     expect(
-      await ui.find({ type: 'Button', text: /Opus 9 · 高/ }),
+      await chip.find({ type: 'Button', text: /Opus 9 · 高/ }),
     ).toBeDefined()
 
-    // overflow の effort 非対応モデル
-    await ui.press({ key: 'more' })
-    await ui.press({ key: 'claude-haiku-1:none' })
+    // 他のモデル → effort 非対応の Haiku 1
+    await chip.press({ key: 'chip' })
+    await float.pointer({ type: 'down', x: 1, y: 2, button: 'left' })
+    await float.pointer(at(0, 0))
     await run($.turn.step({ ...STEP, turnId: 't2' }))
     expect(requests[1]?.model).toBe('claude-haiku-1')
 
-    await ui.press({ key: 'reset' })
+    // 既定に戻す(main 2 行 + 選択中の Haiku 1 で、下の行は 3 行目)
+    await chip.press({ key: 'chip' })
+    await float.pointer({ type: 'down', x: 13, y: 3, button: 'left' })
     await run($.turn.step({ ...STEP, turnId: 't3' }))
     expect(requests[2]).toEqual({ model: 'claude-sonnet-9', effort: 'medium' })
-    await ui.unmount()
+    await chip.unmount()
+    await float.unmount()
+  })
+
+  test(`チップのクリックで開け閉めできる (${surface})`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const chip = await $.ui.mount({ ...SESSION, surface })
+    const float = await $.ui.mount({ ...BESIDE, surface })
+
+    await chip.press({ key: 'chip' })
+    // マスの無いとこを押しても何も起きひん
+    await float.pointer({ type: 'down', x: 2, y: 0, button: 'left' })
+    expect(await float.find({ type: 'Client' })).toBeDefined()
+    await chip.press({ key: 'chip' })
+    expect(await float.find({ type: 'Client' })).toBeUndefined()
+    await chip.unmount()
+    await float.unmount()
   })
 }
 
 test('ターン途中の変更は次のターンから効く', async ($, on) => {
   mock.store(on)
   const requests = engine(on)
-  const ui = await $.ui.mount({ ...SESSION, surface: 'desktop' })
+  const chip = await $.ui.mount({ ...SESSION, surface: 'desktop' })
+  const float = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
 
   await run($.turn.step(STEP))
-  await ui.press({ key: 'claude-opus-9:max' })
+  await chip.press({ key: 'chip' })
+  await float.pointer(at(0, 4))
   await run($.turn.step({ ...STEP, index: 1 }))
   await run($.turn.step({ ...STEP, turnId: 't2' }))
 
   expect(requests.map(r => r.effort)).toEqual(['medium', 'medium', 'max'])
-  await ui.unmount()
+  await chip.unmount()
+  await float.unmount()
 })
-
-for (const surface of ['terminal', 'desktop'] as const) {
-  test(`チップのクリックで開閉しても描画が壊れへん (${surface})`, async ($, on) => {
-    mock.store(on)
-    engine(on)
-    const ui = await $.ui.mount({ ...SESSION, surface })
-
-    await ui.press({ key: 'chip' })
-    expect(await ui.find({ type: 'Button', text: /超高/ })).toBeDefined()
-    await ui.press({ key: 'more' })
-    await ui.press({ key: 'chip' })
-    expect(await ui.find({ type: 'Button', text: /Sonnet 9 · 中/ })).toBeDefined()
-    await ui.unmount()
-  })
-}

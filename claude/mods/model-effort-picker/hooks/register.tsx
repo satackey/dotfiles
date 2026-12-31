@@ -1,7 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Catalog, Choice, Effort, ModelInfo, Sent } from '../types'
+import type {
+  Catalog,
+  Choice,
+  Effort,
+  ModelInfo,
+  PickerProps,
+  Sent,
+} from '../types'
 
 const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 // 純正の picker に合わせた日本語表記
@@ -243,116 +250,109 @@ export const register: Register = on => {
     return result
   })
 
-  // ふだんは入力欄下の行に小さいチップだけ。乗せる(か押す)とマス目が浮く。
-  // 浮かせる Box は流れの外なので、開閉しても周りは 1 行も動かへん。
+  // ふだんは入力欄下の行に小さいチップだけ。
+  // Desktop はこの行の中身を横一列に潰すので、マス目はここには置けへん
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const list = await getCatalog($)
-    const choice = await current($, list)
-    const active = choice ?? defaultChoice(list)
-    const open = await read($, isOpen)
-    const more = await read($, isMore)
-    const hasOverflow = list.models.some(m => m.section === 'overflow')
-    const rows = list.models.filter(
-      m => m.section === 'main' || more || m.id === active.model,
-    )
-    const { Box, Button, Text } = $.ui.resolve(e)
-
-    const cell = (model: string, effort: Effort | null, label: string) => {
-      const isActive = active.model === model && active.effort === effort
-
-      return (
-        <Button
-          key={`${model}:${effort ?? 'none'}`}
-          label={label}
-          plain
-          dimColor={!isActive}
-          variant={isActive ? 'primary' : 'secondary'}
-          onPress={() => pick($, { model, effort })}
-        />
-      )
-    }
+    const active = (await current($, list)) ?? defaultChoice(list)
+    const { Box, Button } = $.ui.resolve(e)
 
     return (
       <Box gap={1}>
         {await next(e)}
-        <Box key="picker">
-          <Button
-            key="chip"
-            plain
-            label={chipLabel(list, active, await read($, sent))}
-            onPress={async () => {
-              const fresh = await loadCatalog($, e.surface)
-              await update($, catalog, () => fresh)
-              await update($, isOpen, v => !v)
-            }}
-          />
-          <Box
-            position="absolute"
-            bottom={1}
-            right={0}
-            // hover で出せるのは隠れてる Box だけ。開いてる間に付けると描画ごと弾かれる
-            {...(open
-              ? {}
-              : { display: 'none' as const, hover: { display: 'flex' as const } })}
-            flexDirection="column"
-            borderStyle="round"
-            borderColor="promptBorder"
-            backgroundColor="userMessageBackground"
-            paddingX={1}
-          >
-            {rows.map(model => (
-              <Box key={`row-${model.id}`} gap={1}>
-                <Box width={12}>
-                  <Text bold={model.id === active.model}>{model.name}</Text>
-                </Box>
-                {model.efforts.length === 0 ? (
-                  <Box width={6}>
-                    {cell(
-                      model.id,
-                      null,
-                      active.model === model.id ? '●—' : '—',
-                    )}
-                  </Box>
-                ) : (
-                  EFFORTS.map(effort => (
-                    <Box key={`slot-${model.id}-${effort}`} width={6}>
-                      {model.efforts.includes(effort)
-                        ? cell(
-                            model.id,
-                            effort,
-                            active.model === model.id && active.effort === effort
-                              ? `●${LABEL[effort]}`
-                              : LABEL[effort],
-                          )
-                        : null}
-                    </Box>
-                  ))
-                )}
-              </Box>
-            ))}
-            <Box gap={2}>
-              {hasOverflow ? (
-                <Button
-                  key="more"
-                  plain
-                  dimColor
-                  label={more ? '他のモデルを隠す' : '他のモデル'}
-                  onPress={() => update($, isMore, v => !v)}
-                />
-              ) : null}
-              {choice ? (
-                <Button
-                  key="reset"
-                  plain
-                  dimColor
-                  label="既定に戻す"
-                  onPress={() => pick($, null)}
-                />
-              ) : null}
-            </Box>
-          </Box>
-        </Box>
+        <Button
+          key="chip"
+          plain
+          label={chipLabel(list, active, await read($, sent))}
+          onPress={async () => {
+            const fresh = await loadCatalog($, e.surface)
+            await update($, catalog, () => fresh)
+            await update($, isMore, () => false)
+            await update($, isOpen, open => !open)
+          }}
+        />
       </Box>
     )
+  })
+
+  // マス目は幅 0 のセルから入力欄の上に浮かせる。周りのレイアウトは動かへん
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    // このサイトを描くのは terminal と desktop だけ
+    if (e.surface !== 'terminal' && e.surface !== 'desktop') {
+      return next(e)
+    }
+
+    if (!(await read($, isOpen))) {
+      return next(e)
+    }
+
+    const list = await getCatalog($)
+    const choice = await current($, list)
+    const active = choice ?? defaultChoice(list)
+    const more = await read($, isMore)
+    const hasOverflow = list.models.some(m => m.section === 'overflow')
+    const { Box, Client } = $.ui.resolve(e)
+
+    const props: PickerProps = {
+      // 枠と一番下の行のぶん、3 行空けとく
+      rows: list.models
+        .filter(m =>
+          more
+            ? m.section === 'overflow'
+            : m.section === 'main' || m.id === active.model,
+        )
+        .slice(0, Math.max(1, e.props.floatRows - 3))
+        .map(({ id, name, efforts }) => ({ id, name, efforts })),
+      efforts: EFFORTS.map(id => ({ id, label: LABEL[id] })),
+      active,
+      footer: [
+        ...(hasOverflow
+          ? [{ label: more ? '戻る' : '他のモデル', message: { more: !more } }]
+          : []),
+        ...(choice
+          ? [{ label: '既定に戻す', message: { reset: true as const } }]
+          : []),
+      ],
+    }
+
+    return (
+      <Box
+        position="absolute"
+        anchor="above"
+        right={0}
+        borderStyle="round"
+        borderColor="promptBorder"
+        backgroundColor="userMessageBackground"
+        paddingX={1}
+      >
+        <Client key="picker" module="./picker.tsx" props={props} />
+      </Box>
+    )
+  })
+
+  on('ui.message', { element: 'picker' }, async ($, e, next) => {
+    const message = (e.data ?? {}) as {
+      pick?: unknown
+      more?: unknown
+      reset?: unknown
+      close?: unknown
+    }
+
+    if (message.pick) {
+      const choice = resolve(message.pick, await getCatalog($))
+
+      if (choice) {
+        await pick($, choice)
+      }
+    } else if (message.reset) {
+      await pick($, null)
+    } else if (message.close) {
+      await update($, isOpen, () => false)
+    } else if (typeof message.more === 'boolean') {
+      const isOverflow = message.more
+      await update($, isMore, () => isOverflow)
+    }
+
+    return next(e)
   })
 }

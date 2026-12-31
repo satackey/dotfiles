@@ -20,6 +20,20 @@ export type Sent = Choice & {
   answered?: string | null
 }
 
+/** 浮いたマス目(picker.tsx)から届く操作 */
+export type PickerMessage =
+  | { pick: Choice }
+  | { more: boolean }
+  | { reset: true }
+  | { close: true }
+
+export type PickerProps = {
+  rows: { id: string; name: string; efforts: Effort[] }[]
+  efforts: { id: Effort; label: string }[]
+  active: Choice
+  footer: { label: string; message: PickerMessage }[]
+}
+
 declare module 'claude-code' {
   interface PluginState {
     'model-effort-picker': {
