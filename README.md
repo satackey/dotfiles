@@ -11,14 +11,20 @@
 ### model-effort-picker
 
 `.claude-plugin/plugin.json` を持つ skill フォルダで、`model-effort-picker@skills-dir` という plugin(mod)として読み込まれます
-([公式ドキュメント](https://code.claude.com/docs/en/skills#choose-where-skills-load))。`SKILL.md` はありません。
+([公式ドキュメント](https://code.claude.com/docs/en/skills#choose-where-skills-load))。`SKILL.md` は `npx skills` で導入できるようにするためのものです。
 
 入力欄下のチップ(例: `Sonnet 5.6 · 中`)を押すと model × effort のマス目が入力欄の上に浮いて出て、1 クリックで選べます。
 ターミナルではフルスクリーン表示のときだけマス目が出ます。
 選んだ値は次のセッションにも引き継がれます。差し替えるのはメインスレッドのリクエストだけで、subagent と設定ファイルには触れません。
 未選択のときは Sonnet の medium を送ります。
 
-- 導入: `install.sh` では入りません。使いたいときだけ、dotfiles のフォルダで次を実行します
+- `npx skills` で導入:
+
+  ```bash
+  npx skills add https://github.com/satackey/dotfiles/tree/master/claude/skills/model-effort-picker -g -a claude-code
+  ```
+
+- clone 済みの dotfiles から導入: `install.sh` では入りません。使いたいときだけ、dotfiles のフォルダで次を実行します
 
   ```bash
   mkdir -p ~/.claude/skills && ln -sfn "$PWD/claude/skills/model-effort-picker" ~/.claude/skills/model-effort-picker
