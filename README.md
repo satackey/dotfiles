@@ -18,7 +18,12 @@
 選んだ値は次のセッションにも引き継がれます。差し替えるのはメインスレッドのリクエストだけで、subagent と設定ファイルには触れません。
 未選択のときは Sonnet の medium を送ります。
 
-- 導入: `./install.sh`(`~/.claude/skills/model-effort-picker` へ symlink します)
+- 導入: `install.sh` では入りません。使いたいときだけ、dotfiles のフォルダで次を実行します
+
+  ```bash
+  mkdir -p ~/.claude/skills && ln -sfn "$PWD/claude/skills/model-effort-picker" ~/.claude/skills/model-effort-picker
+  ```
+
 - 取り外し: `rm ~/.claude/skills/model-effort-picker`
 - テスト: `claude plugin test claude/skills/model-effort-picker`
 
