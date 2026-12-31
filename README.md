@@ -5,3 +5,18 @@
 % git clone --recursive https://github.com/satackey/dotfiles.git
 % ln -fs dotfiles/.(*~git~gitmodules~gitignore) .
 ```
+
+## Claude Code の mod
+
+### model-effort-picker
+
+入力欄下のチップ(例: `Sonnet 5.6 · medium`)を押すと model × effort のマス目が開き、1 クリックで選べます。
+選んだ値は次のセッションにも引き継がれます。差し替えるのはメインスレッドのリクエストだけで、subagent と設定ファイルには触れません。
+未選択のときは Sonnet の medium を送ります。
+
+- 導入: `./install.sh`(`~/.claude/skills/model-effort-picker` へ symlink します)
+- 取り外し: `rm ~/.claude/skills/model-effort-picker`
+- テスト: `claude plugin test claude/mods/model-effort-picker`
+
+モデル一覧は Claude Code の内部キャッシュ(`~/.claude/cache/model-catalog/`)から読みます。公開 API ではないため、
+形式が変わって読めなくなった場合は `sonnet` / `opus` / `haiku` の 3 つだけになります。

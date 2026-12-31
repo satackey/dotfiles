@@ -17,3 +17,14 @@ for file in "$DOTFILES_DIR"/.[!.]*; do
         ln -fs "$file" ~/"$filename"
     fi
 done
+
+# Claude Code の mod は ~/.claude/skills/ に置くと自動で読み込まれる
+mkdir -p ~/.claude/skills
+for mod in "$DOTFILES_DIR"/claude/mods/*; do
+    target=~/.claude/skills/"$(basename "$mod")"
+    if [[ -e "$target" && ! -L "$target" ]]; then
+        echo "$target が実体で存在するためリンクしません。削除してから再実行してください" >&2
+    else
+        ln -sfn "$mod" "$target"
+    fi
+done
