@@ -8,7 +8,7 @@
 | --- | --- |
 | `root-agent-supervision` | rootが監督に徹し、実装をsubagentに任せるときの役割・委任・受入の手順 |
 | `code-of-conduct` | 作業すべてで常に従う行動規範 |
-| `acceptance-driven-development` | 成果をPBI、1PR分の作業をSBIに分けて進める開発の手順(ACの変更権限、独立レビューによる受け入れを含む) |
+| `backlog-based-development` | 成果をPBI、1PR分の作業をSBIに分けて進める開発の手順(ACの変更権限、独立レビューによる受け入れを含む) |
 
 配置は `skills/<skill名>/SKILL.md`。
 

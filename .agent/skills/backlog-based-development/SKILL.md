@@ -1,5 +1,5 @@
 ---
-name: acceptance-driven-development
+name: backlog-based-development
 description: 成果をPBI、1PR分の作業をSBIに分けて進める開発の手順。受け入れ条件(AC)の変更権限と、subagentの独立レビューによる受け入れを含む。機能や改善をIssueとPRで管理するとき、ACを作る・変える・確かめるとき、PRをレビューしてマージするときに使う。
 ---
 
