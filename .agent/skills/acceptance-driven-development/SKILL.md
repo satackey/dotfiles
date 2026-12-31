@@ -1,5 +1,5 @@
 ---
-name: pbi-sbi-development
+name: acceptance-driven-development
 description: PBI/SBIに分け、受け入れ条件(AC)を軸に、subagentの独立レビューを経て進める開発の手順。機能や改善をIssueとPRで管理するとき、ACを作る・変える・確かめるとき、PRをレビューしてマージするときに使う。
 ---
 
