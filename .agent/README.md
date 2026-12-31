@@ -16,7 +16,7 @@
 
 このリポジトリでは配置だけを管理する。利用側へのinstallは、各自のマシンでuser-scopeに行う。
 
-ローカルのディレクトリから入れられるCLIは、次の2つがある。どちらを使ってもよい。
+ローカルのディレクトリから入れられるCLIは、次の2つがある。どちらを使ってもよい。以下の `<dotfiles>` は、このリポジトリをcloneした場所。
 
 ### `gh skill`(GitHub CLI)
 
@@ -24,11 +24,11 @@ previewの機能で、仕様が予告なく変わることがある。skillは�
 
 ```shell
 # skillを一覧する
-% gh skill install ~/dev/dotfiles/.agent --from-local
+% gh skill install <dotfiles>/.agent --from-local
 
 # user-scopeに入れる(agentごとに実行する)
-% gh skill install ~/dev/dotfiles/.agent --from-local --all --scope user --agent claude-code
-% gh skill install ~/dev/dotfiles/.agent --from-local --all --scope user --agent codex
+% gh skill install <dotfiles>/.agent --from-local --all --scope user --agent claude-code
+% gh skill install <dotfiles>/.agent --from-local --all --scope user --agent codex
 
 # 確認と更新
 % gh skill list
@@ -41,7 +41,7 @@ previewの機能で、仕様が予告なく変わることがある。skillは�
 
 ```shell
 # skillを一覧する
-% npx skills add ~/dev/dotfiles/.agent --list
+% npx skills add <dotfiles>/.agent --list
 
 # 確認と更新
 % npx skills list
