@@ -187,3 +187,18 @@ test('ターン途中の変更は次のターンから効く', async ($, on) => 
   expect(requests.map(r => r.effort)).toEqual(['medium', 'medium', 'max'])
   await ui.unmount()
 })
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`チップのクリックで開閉しても描画が壊れへん (${surface})`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const ui = await $.ui.mount({ ...SESSION, surface })
+
+    await ui.press({ key: 'chip' })
+    expect(await ui.find({ type: 'Button', text: /超高/ })).toBeDefined()
+    await ui.press({ key: 'more' })
+    await ui.press({ key: 'chip' })
+    expect(await ui.find({ type: 'Button', text: /Sonnet 9 · 中/ })).toBeDefined()
+    await ui.unmount()
+  })
+}

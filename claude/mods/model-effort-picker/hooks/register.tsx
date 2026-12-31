@@ -290,8 +290,10 @@ export const register: Register = on => {
             position="absolute"
             bottom={1}
             right={0}
-            display={open ? 'flex' : 'none'}
-            hover={{ display: 'flex' }}
+            // hover で出せるのは隠れてる Box だけ。開いてる間に付けると描画ごと弾かれる
+            {...(open
+              ? {}
+              : { display: 'none' as const, hover: { display: 'flex' as const } })}
             flexDirection="column"
             borderStyle="round"
             borderColor="promptBorder"
