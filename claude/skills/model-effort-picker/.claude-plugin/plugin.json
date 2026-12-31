@@ -1,0 +1,6 @@
+{
+  "name": "model-effort-picker",
+  "version": "0.1.0",
+  "description": "入力欄の上で model × effort を1クリックで選んで、メインスレッドのリクエストだけ差し替える",
+  "types": "./types/index.d.ts"
+}
