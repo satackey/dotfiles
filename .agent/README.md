@@ -1,6 +1,6 @@
 # .agent
 
-任意のcoding agentで使える、自作の共通設定を置く。特定のagentや実行環境に依存しない書き方にする。
+任意のcoding agentで使える、自作の共通設定を置く。
 
 ## skills
 
