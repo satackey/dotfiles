@@ -7,7 +7,7 @@
 | skill | 内容 |
 | --- | --- |
 | `root-agent-supervision` | rootが監督に徹し、実装をsubagentに任せるときの役割・委任・受入の手順 |
-| `code-of-conduct-no-history` | 成果物に過去の経緯を残さない行動規範 |
+| `code-of-conduct` | 作業すべてで常に従う行動規範 |
 
 配置は `skills/<skill名>/SKILL.md`。
 
