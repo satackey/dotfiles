@@ -4,12 +4,13 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Catalog, Choice, Effort, ModelInfo, Sent } from '../types'
 
 const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-const SHORT: Record<Effort, string> = {
-  low: 'low',
-  medium: 'med',
-  high: 'high',
-  xhigh: 'xhigh',
-  max: 'max',
+// 純正の picker に合わせた日本語表記
+const LABEL: Record<Effort, string> = {
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '超高',
+  max: '最大',
 }
 const STORE_KEY = 'choice'
 
@@ -184,7 +185,7 @@ const chipLabel = (
   const answered = isSent ? last.answered : undefined
   const isOther = !!answered && !answered.includes(active.model)
   const name = nameOf(answered || active.model)
-  const effort = active.effort ? ` · ${active.effort}` : ''
+  const effort = active.effort ? ` · ${LABEL[active.effort]}` : ''
 
   return `${isOther ? '⚠ ' : ''}${name}${effort}`
 }
@@ -242,38 +243,13 @@ export const register: Register = on => {
     return result
   })
 
-  // ふだんは入力欄下の行に、小さいチップを 1 個だけ足す
+  // ふだんは入力欄下の行に小さいチップだけ。乗せる(か押す)とマス目が浮く。
+  // 浮かせる Box は流れの外なので、開閉しても周りは 1 行も動かへん。
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    const list = await getCatalog($)
-    const active = (await current($, list)) ?? defaultChoice(list)
-    const { Box, Button } = $.ui.resolve(e)
-
-    return (
-      <Box gap={1}>
-        {await next(e)}
-        <Button
-          key="chip"
-          plain
-          label={chipLabel(list, active, await read($, sent))}
-          onPress={async () => {
-            const fresh = await loadCatalog($, e.surface)
-            await update($, catalog, () => fresh)
-            await update($, isOpen, open => !open)
-          }}
-        />
-      </Box>
-    )
-  })
-
-  // マス目はチップを押してる間だけ出す
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey || !(await read($, isOpen))) {
-      return next(e)
-    }
-
     const list = await getCatalog($)
     const choice = await current($, list)
     const active = choice ?? defaultChoice(list)
+    const open = await read($, isOpen)
     const more = await read($, isMore)
     const hasOverflow = list.models.some(m => m.section === 'overflow')
     const rows = list.models.filter(
@@ -287,7 +263,9 @@ export const register: Register = on => {
       return (
         <Button
           key={`${model}:${effort ?? 'none'}`}
-          label={isActive ? `●${label}` : label}
+          label={label}
+          plain
+          dimColor={!isActive}
           variant={isActive ? 'primary' : 'secondary'}
           onPress={() => pick($, { model, effort })}
         />
@@ -295,44 +273,82 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="column">
-        {rows.map(model => (
-          <Box key={`row-${model.id}`} gap={1}>
-            <Box width={12}>
-              <Text>{model.name}</Text>
-            </Box>
-            {model.efforts.length === 0 ? (
-              <Box width={9}>{cell(model.id, null, '—')}</Box>
-            ) : (
-              EFFORTS.map(effort => (
-                <Box key={`slot-${model.id}-${effort}`} width={9}>
-                  {model.efforts.includes(effort)
-                    ? cell(model.id, effort, SHORT[effort])
-                    : null}
+      <Box gap={1}>
+        {await next(e)}
+        <Box key="picker">
+          <Button
+            key="chip"
+            plain
+            label={chipLabel(list, active, await read($, sent))}
+            onPress={async () => {
+              const fresh = await loadCatalog($, e.surface)
+              await update($, catalog, () => fresh)
+              await update($, isOpen, v => !v)
+            }}
+          />
+          <Box
+            position="absolute"
+            bottom={1}
+            right={0}
+            display={open ? 'flex' : 'none'}
+            hover={{ display: 'flex' }}
+            flexDirection="column"
+            borderStyle="round"
+            borderColor="promptBorder"
+            backgroundColor="userMessageBackground"
+            paddingX={1}
+          >
+            {rows.map(model => (
+              <Box key={`row-${model.id}`} gap={1}>
+                <Box width={12}>
+                  <Text bold={model.id === active.model}>{model.name}</Text>
                 </Box>
-              ))
-            )}
+                {model.efforts.length === 0 ? (
+                  <Box width={6}>
+                    {cell(
+                      model.id,
+                      null,
+                      active.model === model.id ? '●—' : '—',
+                    )}
+                  </Box>
+                ) : (
+                  EFFORTS.map(effort => (
+                    <Box key={`slot-${model.id}-${effort}`} width={6}>
+                      {model.efforts.includes(effort)
+                        ? cell(
+                            model.id,
+                            effort,
+                            active.model === model.id && active.effort === effort
+                              ? `●${LABEL[effort]}`
+                              : LABEL[effort],
+                          )
+                        : null}
+                    </Box>
+                  ))
+                )}
+              </Box>
+            ))}
+            <Box gap={2}>
+              {hasOverflow ? (
+                <Button
+                  key="more"
+                  plain
+                  dimColor
+                  label={more ? '他のモデルを隠す' : '他のモデル'}
+                  onPress={() => update($, isMore, v => !v)}
+                />
+              ) : null}
+              {choice ? (
+                <Button
+                  key="reset"
+                  plain
+                  dimColor
+                  label="既定に戻す"
+                  onPress={() => pick($, null)}
+                />
+              ) : null}
+            </Box>
           </Box>
-        ))}
-        <Box gap={1}>
-          {hasOverflow ? (
-            <Button
-              key="more"
-              plain
-              dimColor
-              label={more ? '他 ▴' : '他 ▾'}
-              onPress={() => update($, isMore, v => !v)}
-            />
-          ) : null}
-          {choice ? (
-            <Button
-              key="reset"
-              plain
-              dimColor
-              label="既定に戻す"
-              onPress={() => pick($, null)}
-            />
-          ) : null}
         </Box>
       </Box>
     )

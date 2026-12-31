@@ -8,21 +8,6 @@ const SESSION = {
   props: { modes: ['focus'] },
 } as const
 
-const BAND = {
-  plugin: 'model-effort-picker',
-  component: 'AbovePrompt',
-  requestId: 'above',
-  props: {
-    hasSurvey: false,
-    isCollapsed: false,
-    isWorking: false,
-    maxRows: 30,
-    bodyColumns: 100,
-    scroll: { offset: 0, bodyRows: 29 },
-    view: {},
-  },
-} as const
-
 const STEP = {
   turnId: 't1',
   index: 0,
@@ -158,59 +143,47 @@ test('応答モデルがちゃうときはチップに ⚠ が付く', async ($,
 })
 
 for (const surface of ['terminal', 'desktop'] as const) {
-  test(`チップで開いて1クリックで選ぶと閉じる (${surface})`, async ($, on) => {
+  test(`浮いたマス目から1クリックで選ぶ (${surface})`, async ($, on) => {
     mock.store(on)
     const requests = engine(on)
-    const chip = await $.ui.mount({ ...SESSION, surface })
-    const band = await $.ui.mount({ ...BAND, surface })
+    const ui = await $.ui.mount({ ...SESSION, surface })
 
-    // 閉じてる間はチップと元のラベルだけ
-    expect(await chip.find({ type: 'Text', text: /focus/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /focus/ })).toBeDefined()
     expect(
-      await chip.find({ type: 'Button', text: /Sonnet 9 · medium/ }),
+      await ui.find({ type: 'Button', text: /Sonnet 9 · 中/ }),
     ).toBeDefined()
-    expect(await band.find({ type: 'Button' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /Haiku 1/ })).toBeUndefined()
 
-    await chip.press({ key: 'chip' })
-    expect(await band.find({ type: 'Text', text: /Haiku 1/ })).toBeUndefined()
-    await band.press({ key: 'claude-opus-9:high' })
-    expect(await band.find({ type: 'Button' })).toBeUndefined()
-
+    await ui.press({ key: 'claude-opus-9:high' })
     await run($.turn.step(STEP))
     expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'high' }])
     expect(
-      await chip.find({ type: 'Button', text: /Opus 9 · high/ }),
+      await ui.find({ type: 'Button', text: /Opus 9 · 高/ }),
     ).toBeDefined()
 
     // overflow の effort 非対応モデル
-    await chip.press({ key: 'chip' })
-    await band.press({ key: 'more' })
-    await band.press({ key: 'claude-haiku-1:none' })
+    await ui.press({ key: 'more' })
+    await ui.press({ key: 'claude-haiku-1:none' })
     await run($.turn.step({ ...STEP, turnId: 't2' }))
     expect(requests[1]?.model).toBe('claude-haiku-1')
 
-    await chip.press({ key: 'chip' })
-    await band.press({ key: 'reset' })
+    await ui.press({ key: 'reset' })
     await run($.turn.step({ ...STEP, turnId: 't3' }))
     expect(requests[2]).toEqual({ model: 'claude-sonnet-9', effort: 'medium' })
-    await chip.unmount()
-    await band.unmount()
+    await ui.unmount()
   })
 }
 
 test('ターン途中の変更は次のターンから効く', async ($, on) => {
   mock.store(on)
   const requests = engine(on)
-  const chip = await $.ui.mount({ ...SESSION, surface: 'desktop' })
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const ui = await $.ui.mount({ ...SESSION, surface: 'desktop' })
 
   await run($.turn.step(STEP))
-  await chip.press({ key: 'chip' })
-  await band.press({ key: 'claude-opus-9:max' })
+  await ui.press({ key: 'claude-opus-9:max' })
   await run($.turn.step({ ...STEP, index: 1 }))
   await run($.turn.step({ ...STEP, turnId: 't2' }))
 
   expect(requests.map(r => r.effort)).toEqual(['medium', 'medium', 'max'])
-  await chip.unmount()
-  await band.unmount()
+  await ui.unmount()
 })
