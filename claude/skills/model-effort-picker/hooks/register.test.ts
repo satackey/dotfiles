@@ -7,34 +7,17 @@ const SONNET_MEDIUM = { model: 'claude-sonnet-9', effort: 'medium' } as const
 const SENT_SONNET = { model: 'sonnet', effort: 'medium' }
 const SENT_OPUS = { model: 'claude-opus-9', effort: 'low' }
 
-// 管理者コンソールの既定が opus / low の組織
-const ORG: unknown = {
-  oauthAccount: { organizationUuid: 'o1' },
-  orgModelDefaultCache: {
-    name: 'claude-opus-9',
-    default_effort_level: 'low',
-    orgUuid: 'o1',
-  },
-}
-type Setup = { surfaces?: string[]; config?: unknown; policy?: object }
+// managed settings で opus / low に固定しとる組織
+const ORG = { model: 'claude-opus-9', effortLevel: 'low' }
+type Setup = { surfaces?: string[]; policy?: object }
 
 // プラグインの下に座るエンジン役。送られた値と、打たれたコマンドを記録する
 const engine = (
   on: On,
-  { surfaces = ['desktop'], config = ORG, policy = {} }: Setup = {},
+  { surfaces = ['desktop'], policy = ORG }: Setup = {},
 ) => {
   const sent: unknown[] = []
   const commands: string[] = []
-  on('env.get', (_, e) => ({
-    value: e.name === 'HOME' ? '/home/test' : undefined,
-  }))
-  on('fs.read', (_, e) => {
-    if (e.path !== '/home/test/.claude.json') {
-      throw new Error(`ENOENT: ${e.path}`)
-    }
-
-    return { value: JSON.stringify(config) }
-  })
   on('settings.read', () => ({ value: policy as never }))
   on('session.id', () => ({ value: 's1' }))
   on('session.surfaces', () => ({ value: surfaces as never }))
@@ -185,39 +168,22 @@ test('画面が無いときは入れ替えだけ続ける', async ($, on) => {
   expect(log.commands).toEqual([])
 })
 
-for (const [name, config] of [
-  ['設定なし', {}],
-  ['null', { orgModelDefaultCache: null }],
-  [
-    '別の組織の値',
-    {
-      oauthAccount: { organizationUuid: 'o2' },
-      orgModelDefaultCache: { name: 'claude-opus-9', orgUuid: 'o1' },
-    },
-  ],
-] as const) {
-  test(`組織の既定が無ければ何もせえへん (${name})`, async ($, on) => {
-    mock.store(on)
-    const log = engine(on, { config })
+test('managed settings に model が無ければ何もせえへん', async ($, on) => {
+  mock.store(on)
+  const log = engine(on, { policy: {} })
 
-    await step($, OPUS_LOW)
-    await complete($)
-    await step($, SONNET_MEDIUM)
+  await step($, OPUS_LOW)
+  await complete($)
+  await step($, SONNET_MEDIUM)
 
-    expect(log.sent).toEqual([OPUS_LOW, SONNET_MEDIUM])
-    expect(log.commands).toEqual([])
-  })
-}
+  expect(log.sent).toEqual([OPUS_LOW, SONNET_MEDIUM])
+  expect(log.commands).toEqual([])
+})
 
 test('組織の既定が変わったら追従する', async ($, on) => {
   mock.store(on)
   const log = engine(on, {
-    config: {
-      orgModelDefaultCache: {
-        name: 'claude-haiku-9',
-        default_effort_level: 'high',
-      },
-    },
+    policy: { model: 'claude-haiku-9', effortLevel: 'high' },
   })
 
   await step($, { model: 'claude-haiku-9', effort: 'high' })
@@ -225,7 +191,7 @@ test('組織の既定が変わったら追従する', async ($, on) => {
   expect(log.sent).toEqual([SENT_SONNET])
 })
 
-test('managed settings の model を優先する', async ($, on) => {
+test('effort は model ごとの指定を優先する', async ($, on) => {
   mock.store(on)
   const log = engine(on, {
     policy: {

@@ -26,8 +26,8 @@
 2. 返答が終わると、`/model` と `/effort` で picker を実際に送った値に合わせます
 3. それ以降は入れ替えず、picker で選んだ値をそのまま使います
 
-組織の既定は、managed settings の `model`、無ければ管理者コンソールの既定(`~/.claude.json` の `orgModelDefaultCache`)から読みます。
-どちらも無い環境では何もしません。後者は Claude Code の内部形式なので、変わると読めなくなることがあります。
+組織の既定は、managed settings の `model` と `effortLevel`(`modelSettings` にモデルごとの指定があればそちら)から読みます。
+managed settings に `model` が無い環境では何もしません。
 
 自分の既定は `~/.claude/settings.json` で変えられます。
 

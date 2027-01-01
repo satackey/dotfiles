@@ -19,29 +19,7 @@ const isSameModel = (a: string, b: string): boolean => {
   )
 }
 
-// 管理者コンソールで決めた組織の既定。Claude Code が起動時に取ってきて、
-// ~/.claude.json に置いとる(内部の形式なので、変わったら「無し」になる)
-const readConsoleDefault = async (
-  $: EngineInterface,
-): Promise<Target | null> => {
-  const dir =
-    (await $.env.get('CLAUDE_CONFIG_DIR')) || (await $.env.get('HOME'))
-  const config = JSON.parse(await $.fs.read(`${dir}/.claude.json`))
-  const org = config.orgModelDefaultCache
-  const current = config.oauthAccount?.organizationUuid
-
-  // 前にログインしとった別の組織の値は使わん
-  if (
-    typeof org?.name !== 'string' ||
-    (org.orgUuid && current && org.orgUuid !== current)
-  ) {
-    return null
-  }
-
-  return { model: org.name, effort: toEffort(org.default_effort_level) }
-}
-
-// 組織の既定。managed settings に model があれば、そっちが優先
+// 組織の既定。managed settings に model が無ければ null
 const readOrgDefault = async ($: EngineInterface): Promise<Target | null> => {
   const policy = (await $.settings.read({ source: 'policy' })) as {
     model?: unknown
@@ -51,7 +29,7 @@ const readOrgDefault = async ($: EngineInterface): Promise<Target | null> => {
   const { model } = policy
 
   if (typeof model !== 'string') {
-    return readConsoleDefault($)
+    return null
   }
 
   const perModel = Object.entries(policy.modelSettings ?? {}).find(([id]) =>
