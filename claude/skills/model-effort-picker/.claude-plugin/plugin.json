@@ -1,6 +1,5 @@
 {
   "name": "model-effort-picker",
-  "version": "0.1.0",
-  "description": "入力欄の上で model × effort を1クリックで選んで、メインスレッドのリクエストだけ差し替える",
-  "types": "./types/index.d.ts"
+  "version": "0.2.0",
+  "description": "新しいセッションの最初のターンだけ組織の既定と自分の既定を入れ替え、純正 picker を実際の値に合わせる"
 }
