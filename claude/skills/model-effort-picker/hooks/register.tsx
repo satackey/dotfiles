@@ -125,10 +125,59 @@ const getCatalog = async ($: EngineInterface): Promise<Catalog> =>
 const mainOf = (list: Catalog, family: string): ModelInfo | undefined =>
   list.models.find(m => m.section === 'main' && m.id.includes(family))
 
-const defaultChoice = (list: Catalog): Choice => ({
-  model: mainOf(list, 'sonnet')?.id ?? 'sonnet',
-  effort: 'medium',
-})
+// 組織の既定(opus / low)と自分の既定(sonnet / medium)の組。
+// 未選択のときは互いに入れ替えるので、純正 picker で sonnet / medium を選べば opus / low になる
+const ORG_DEFAULT = { family: 'opus', effort: 'low' } as const
+const USER_DEFAULT = { family: 'sonnet', effort: 'medium' } as const
+
+const isFamily = (list: Catalog, model: string, family: string): boolean => {
+  // `[1m]` などの接尾辞は無視する
+  const id = model.replace(/\[.*\]$/, '')
+
+  // 代役の一覧には正式な ID が無いので、系統名が含まれるかで見る
+  return list.isFallback
+    ? id.includes(family)
+    : id === family || id === mainOf(list, family)?.id
+}
+
+// 入れ替え先。どちらの組でもないときは null(そのまま送る)
+const swapped = (
+  list: Catalog,
+  model: string,
+  effort: unknown,
+): Choice | null => {
+  for (const [from, to] of [
+    [ORG_DEFAULT, USER_DEFAULT],
+    [USER_DEFAULT, ORG_DEFAULT],
+  ] as const) {
+    if (effort === from.effort && isFamily(list, model, from.family)) {
+      return {
+        model: mainOf(list, to.family)?.id ?? to.family,
+        effort: to.effort,
+      }
+    }
+  }
+
+  return null
+}
+
+// まだ一度も送ってへんときの表示用。effort は読めんので、既定の組やと仮定する
+const expected = (list: Catalog, model: string): Choice => {
+  const effort = isFamily(list, model, USER_DEFAULT.family)
+    ? USER_DEFAULT.effort
+    : ORG_DEFAULT.effort
+
+  return swapped(list, model, effort) ?? { model, effort: null }
+}
+
+// 画面に出す値: 選択中の値 → 直近に送った値 → これから送るはずの値
+const shown = async (
+  $: EngineInterface,
+  list: Catalog,
+  choice: Choice | null,
+  last: Sent | null,
+): Promise<Choice> =>
+  choice ?? last ?? expected(list, await $.session.model())
 
 // 保存値が壊れてたり、一覧から消えとったりしたら「未選択」扱いにする
 const resolve = (value: unknown, list: Catalog): Choice | null => {
@@ -180,6 +229,8 @@ const current = async (
 const pick = async ($: EngineInterface, choice: Choice | null) => {
   const session = await $.session.id()
   await update($, picked, () => ({ session, choice }))
+  // 前の送信記録が表示に残らんように消す
+  await update($, sent, () => null)
   await update($, isOpen, () => false)
   await update($, isMore, () => false)
 
@@ -208,7 +259,7 @@ const chipLabel = (
 
 export const register: Register = on => {
   // ターン途中のクリックで表示と実際の送信がズレへんように、ターンごとに値を固定する
-  let turn: { turnId: string; choice: Choice } | undefined
+  let turn: { turnId: string; choice: Choice | null } | undefined
 
   on('session.start', async ($, e, next) => {
     const list = await loadCatalog($, e.surface)
@@ -222,23 +273,30 @@ export const register: Register = on => {
       return yield* next(e)
     }
 
-    // 読み書きに失敗しても、組織デフォルト(opus / low)には落とさない
+    // 読み書きに失敗しても入れ替えは効かせて、組織の既定(opus / low)には落とさない
+    let list = FALLBACK
     let choice = turn?.turnId === e.turnId ? turn.choice : undefined
     try {
-      if (!choice) {
-        const list = await getCatalog($)
-        choice = (await current($, list)) ?? defaultChoice(list)
+      list = await getCatalog($)
+      if (choice === undefined) {
+        choice = await current($, list)
       }
     } catch (error) {
       $.ui.log(`model-effort-picker: 選択値の読み込みに失敗: ${error}`)
     }
 
-    const used = choice ?? defaultChoice(FALLBACK)
-    turn = { turnId: e.turnId, choice: used }
+    turn = { turnId: e.turnId, choice: choice ?? null }
+
+    // null は差し替えなし
+    const used = choice ?? swapped(list, e.model, e.effort)
+    const logged: Choice = used ?? {
+      model: e.model,
+      effort: typeof e.effort === 'string' ? e.effort : null,
+    }
 
     const record = async (answered?: string | null) => {
       try {
-        await update($, sent, () => ({ ...used, answered }))
+        await update($, sent, () => ({ ...logged, answered }))
       } catch (error) {
         $.ui.log(`model-effort-picker: 送信記録の保存に失敗: ${error}`)
       }
@@ -246,9 +304,9 @@ export const register: Register = on => {
 
     await record()
     const result = yield* next(
-      used.effort
-        ? { ...e, model: used.model, effort: used.effort }
-        : { ...e, model: used.model },
+      used
+        ? { ...e, model: used.model, ...(used.effort && { effort: used.effort }) }
+        : e,
     )
     await record(result.usage?.model ?? null)
 
@@ -259,7 +317,8 @@ export const register: Register = on => {
   // Desktop はこの行の中身を横一列に潰すので、マス目はここには置けへん
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const list = await getCatalog($)
-    const active = (await current($, list)) ?? defaultChoice(list)
+    const last = await read($, sent)
+    const active = await shown($, list, await current($, list), last)
     const { Box, Button } = $.ui.resolve(e)
 
     return (
@@ -268,7 +327,7 @@ export const register: Register = on => {
         <Button
           key="chip"
           plain
-          label={chipLabel(list, active, await read($, sent))}
+          label={chipLabel(list, active, last)}
           onPress={async () => {
             const fresh = await loadCatalog($, e.surface)
             await update($, catalog, () => fresh)
@@ -293,7 +352,7 @@ export const register: Register = on => {
 
     const list = await getCatalog($)
     const choice = await current($, list)
-    const active = choice ?? defaultChoice(list)
+    const active = await shown($, list, choice, await read($, sent))
     const more = await read($, isMore)
     const hasOverflow = list.models.some(m => m.section === 'overflow')
     const { Box, Client } = $.ui.resolve(e)

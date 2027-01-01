@@ -61,6 +61,7 @@ const engine = (on: On, file: string | null = CATALOG, answer?: string) => {
   const requests: Request[] = []
   on('env.get', () => ({ value: '/home/test' }))
   on('session.id', () => ({ value: 's1' }))
+  on('session.model', () => ({ value: 'claude-opus-9' }))
   on('fs.list', () => {
     if (file === null) {
       throw new Error('ENOENT')
@@ -102,7 +103,7 @@ const run = async (stream: AsyncIterable<unknown>) => {
   }
 }
 
-test('未選択なら main の sonnet / medium を送る', async ($, on) => {
+test('未選択の opus / low は sonnet / medium に入れ替える', async ($, on) => {
   mock.store(on)
   const requests = engine(on)
 
@@ -110,6 +111,32 @@ test('未選択なら main の sonnet / medium を送る', async ($, on) => {
 
   expect(requests).toEqual([{ model: 'claude-sonnet-9', effort: 'medium' }])
 })
+
+test('未選択の sonnet / medium は opus / low に入れ替える', async ($, on) => {
+  mock.store(on)
+  const requests = engine(on)
+
+  await run(
+    $.turn.step({ ...STEP, model: 'claude-sonnet-9', effort: 'medium' }),
+  )
+
+  expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'low' }])
+})
+
+for (const [id, effort] of [
+  ['claude-opus-9', 'high'],
+  ['claude-sonnet-9', 'low'],
+  ['claude-opus-8', 'low'],
+] as const) {
+  test(`既定の組やなければそのまま送る (${id} / ${effort})`, async ($, on) => {
+    mock.store(on)
+    const requests = engine(on)
+
+    await run($.turn.step({ ...STEP, model: id, effort }))
+
+    expect(requests).toEqual([{ model: id, effort }])
+  })
+}
 
 test('他のセッションや旧版の保存値は引き継がへん', async ($, on) => {
   mock.store(on, {
