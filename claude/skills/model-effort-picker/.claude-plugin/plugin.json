@@ -1,7 +1,7 @@
 {
   "name": "model-effort-picker",
-  "version": "0.3.0",
-  "description": "新しいセッションの最初のターンだけ組織の既定と自分の既定を入れ替え、純正 picker を実際の値に合わせる",
+  "version": "0.4.0",
+  "description": "入力欄下のチップから model と effort を選ぶ。選んでいない間は、組織の既定と自分の既定を入れ替えて送る",
   "userConfig": {
     "model": {
       "type": "string",
