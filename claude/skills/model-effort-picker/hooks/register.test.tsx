@@ -60,6 +60,7 @@ type Request = { model: string; effort?: unknown }
 const engine = (on: On, file: string | null = CATALOG, answer?: string) => {
   const requests: Request[] = []
   on('env.get', () => ({ value: '/home/test' }))
+  on('session.id', () => ({ value: 's1' }))
   on('fs.list', () => {
     if (file === null) {
       throw new Error('ENOENT')
@@ -110,8 +111,29 @@ test('未選択なら main の sonnet / medium を送る', async ($, on) => {
   expect(requests).toEqual([{ model: 'claude-sonnet-9', effort: 'medium' }])
 })
 
+test('他のセッションや旧版の保存値は引き継がへん', async ($, on) => {
+  mock.store(on, {
+    choice: { model: 'claude-opus-9', effort: 'max' },
+    'choice:s0': { model: 'claude-opus-9', effort: 'max' },
+  })
+  const requests = engine(on)
+
+  await run($.turn.step(STEP))
+
+  expect(requests).toEqual([{ model: 'claude-sonnet-9', effort: 'medium' }])
+})
+
+test('同じセッションの保存値は再開しても使う', async ($, on) => {
+  mock.store(on, { 'choice:s1': { model: 'claude-opus-9', effort: 'max' } })
+  const requests = engine(on)
+
+  await run($.turn.step(STEP))
+
+  expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'max' }])
+})
+
 test('subagent は差し替えない', async ($, on) => {
-  mock.store(on, { choice: { model: 'claude-sonnet-9', effort: 'max' } })
+  mock.store(on, { 'choice:s1': { model: 'claude-sonnet-9', effort: 'max' } })
   const requests = engine(on)
 
   await run($.turn.step({ ...STEP, agentId: 'a1' }))
@@ -120,7 +142,7 @@ test('subagent は差し替えない', async ($, on) => {
 })
 
 test('昔の別名の保存値は main の ID に読み替える', async ($, on) => {
-  mock.store(on, { choice: { model: 'opus', effort: 'xhigh' } })
+  mock.store(on, { 'choice:s1': { model: 'opus', effort: 'xhigh' } })
   const requests = engine(on)
 
   await run($.turn.step(STEP))
@@ -129,7 +151,7 @@ test('昔の別名の保存値は main の ID に読み替える', async ($, on)
 })
 
 test('一覧から消えた ID は既定にする', async ($, on) => {
-  mock.store(on, { choice: { model: 'claude-old', effort: 'high' } })
+  mock.store(on, { 'choice:s1': { model: 'claude-old', effort: 'high' } })
   const requests = engine(on)
 
   await run($.turn.step(STEP))

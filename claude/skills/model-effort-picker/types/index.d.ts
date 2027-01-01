@@ -37,8 +37,8 @@ export type PickerProps = {
 declare module 'claude-code' {
   interface PluginState {
     'model-effort-picker': {
-      /** null は未読み込み。choice が null なら未選択 */
-      picked: { choice: Choice | null } | null
+      /** このセッションで選んだ値。choice が null なら未選択 */
+      picked: { session: string; choice: Choice | null } | null
       sent: Sent | null
       catalog: Catalog | null
       isOpen: boolean

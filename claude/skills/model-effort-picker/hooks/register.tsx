@@ -19,7 +19,8 @@ const LABEL: Record<Effort, string> = {
   xhigh: '超高',
   max: '最大',
 }
-const STORE_KEY = 'choice'
+// 選んだ値はセッションごとに保存する。新しいセッションへは引き継がん
+const storeKey = (session: string) => `choice:${session}`
 
 // モデル一覧が読めへんときの代役
 const FALLBACK: Catalog = {
@@ -164,20 +165,28 @@ const current = async (
   $: EngineInterface,
   list: Catalog,
 ): Promise<Choice | null> => {
+  const session = await $.session.id()
+  // state は描き直しのためにも必ず読む。id がちゃう値(/clear の前など)は使わん
   const held = await read($, picked)
 
-  return resolve(held ? held.choice : await $.store.get(STORE_KEY), list)
+  return resolve(
+    held?.session === session
+      ? held.choice
+      : await $.store.get(storeKey(session)),
+    list,
+  )
 }
 
 const pick = async ($: EngineInterface, choice: Choice | null) => {
-  await update($, picked, () => ({ choice }))
+  const session = await $.session.id()
+  await update($, picked, () => ({ session, choice }))
   await update($, isOpen, () => false)
   await update($, isMore, () => false)
 
   if (choice) {
-    await $.store.set(STORE_KEY, choice)
+    await $.store.set(storeKey(session), choice)
   } else {
-    await $.store.delete(STORE_KEY)
+    await $.store.delete(storeKey(session))
   }
 }
 
@@ -204,10 +213,6 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const list = await loadCatalog($, e.surface)
     await update($, catalog, () => list)
-    // reload でも呼ばれるので、このセッションで選んだ値は上書きしない
-    const stored = await $.store.get(STORE_KEY)
-    await update($, picked, held => held ?? { choice: resolve(stored, list) })
-
     return next(e)
   })
 
