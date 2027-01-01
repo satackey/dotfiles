@@ -11,7 +11,7 @@ rootは監督、subagentは実装を担当する。このskill自体は追加の
 - rootがしてよいのは次のとおり。
   - 委任、subagentへの追加指示、利用者への報告と依頼
   - 読み取りによる確認(PR・check・annotation・CI runの参照、`git log/diff/show`、subagentの会話や出力の読み出し)
-  - PRやissueへのコメント、PR監視の設定、再開の予約
+  - PRやissueへのコメント、issueの追加・編集、PR監視の設定、再開の予約
   - 成果の受入(マージを含む)・差戻しの判断
 - 小さな修正でも自分で直さない。「直すより頼むほうが速い」ときも委任する。
 
