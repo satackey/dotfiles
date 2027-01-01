@@ -1,5 +1,20 @@
 {
   "name": "model-effort-picker",
-  "version": "0.2.0",
-  "description": "新しいセッションの最初のターンだけ組織の既定と自分の既定を入れ替え、純正 picker を実際の値に合わせる"
+  "version": "0.3.0",
+  "description": "新しいセッションの最初のターンだけ組織の既定と自分の既定を入れ替え、純正 picker を実際の値に合わせる",
+  "userConfig": {
+    "model": {
+      "type": "string",
+      "title": "自分の既定 model",
+      "description": "組織の既定の代わりに使う model。別名(sonnet など)か正式な ID",
+      "default": "sonnet"
+    },
+    "effort": {
+      "type": "string",
+      "title": "自分の既定 effort",
+      "description": "組織の既定の代わりに使う effort",
+      "options": ["low", "medium", "high", "xhigh", "max"],
+      "default": "medium"
+    }
+  }
 }
