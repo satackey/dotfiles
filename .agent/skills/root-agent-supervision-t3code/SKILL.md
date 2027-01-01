@@ -6,8 +6,9 @@ description: root-agent-supervision に加えて適用する、T3 Code(delegate_
 
 ## 委任する(delegate_task)
 
-- 委任先には、`/goal <完了条件>` をtaskの冒頭に付けて渡すのを基本にする。完了条件は、外部で確認できる形で書く(結果の記録、一時設定の復元、読み返しの確認まで含める)。task本文は自己完結にする。
+- 委任先には、`/goal <完了条件>` をtaskの冒頭に付けて渡すのを既定にする。完了条件は、外部で確認できる形で書く(結果の記録、一時設定の復元、読み返しの確認まで含める)。task本文は自己完結にする。
   - 背景: goalの無い委任先は、「続けて実行します」と宣言しただけでターンを終えることがある。goalは、完了条件を満たすまで動き続けさせる。
+  - goalを解釈しないproviderでは、`/goal` が通常の文として扱われるか、未知のコマンドとして弾かれる恐れがある。最初の応答で適用されたかを確かめ、適用されなければ、完了条件をtask本文に書く形にする。
 - 利用者の追加の指定がない限り、子subagentのmodelは、Codexのlunaの最新を、reasoning effort maxで使う。「最新」は、`orchestrator_capabilities` が提示する名前から選び、版番号を決め打ちしない。
 - 他のprojectの作業sessionを新規に作るとき、そのsessionのroot agentには、ClaudeのSonnetの最新を、effort mediumで使う。
 - 起動時に provider・model・option を明示する。省くと、親と同じproviderで起動してしまう。利用者の言い方がT3の提示する名前と一致しないときは、`orchestrator_capabilities` の名前・optionに対応づけ、どう解釈したかを利用者に伝える。
