@@ -8,7 +8,7 @@ description: root-agent-supervision に加えて適用する、T3 Code(delegate_
 
 child にタスクを任せる際は、次の方法が推奨される。特筆の理由がない限り、次の方法に従う。
 
-- 完了条件を書いた `/goal` を使用する。
+- 完了条件を書いた `/goal` を使用する。goalのメッセージには完了条件だけを書き、状況の説明は含めない。状況は、goalを送信した直後に、別のメッセージをsteerで送って伝える。
 - task依頼文に詳細を詰め込むのではなく、概要と詳細も含めて書かれた issue / ticket の link を渡す。
 - childが必要に応じて追加の文脈を得られるように、親スレッドのIDと、依頼の前の関連区間の開始位置(`t3_thread_read` の `afterPosition` に渡す位置)を添える。
 
