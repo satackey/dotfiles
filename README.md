@@ -13,15 +13,20 @@
 原本は [gemini/config/GEMINI.md](gemini/config/GEMINI.md) です。`install.sh` が `~/.gemini/config/GEMINI.md` にリンクします。
 内容の違うファイルがすでにある場合は、エラーで終了します。
 
-## Claude Code の plugins
+## 外部の plugin とスキル
 
-### pstack(poteto-mode)
+外部のものは `vendor/` の submodule(commit で版を固定)に置き、`claude/plugins/<user か org 名>/` から参照します。
+`install.sh` が `claude/plugins/*` を `~/.claude/skills/` にリンクし、Claude Code は `<plugin名>@skills-dir` として読み込みます。
 
-[cursor/plugins の pstack](https://github.com/cursor/plugins/tree/main/pstack) を、`install.sh` が `pstack@cursor-plugins` として入れます
-(`claude` コマンドがある場合のみ)。使うときは `/pstack:poteto-mode` です。
+| 呼び出す名前 | 配布元 |
+| --- | --- |
+| `/pstack:poteto-mode` など | [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack)(本家の plugin 名 `pstack` のまま) |
+| `/heydamir:unslop` | [heydamir/unslop](https://github.com/heydamir/unslop) |
+| `/erkamyaman:unslop-anything` | [erkamyaman/unslop-anything](https://github.com/erkamyaman/unslop-anything) |
 
-- 更新: `claude plugin update pstack@cursor-plugins`
-- 取り外し: `claude plugin uninstall pstack@cursor-plugins`
+- 追加: `git submodule add --depth 1 <URL> vendor/<名前>` のあと、`claude/plugins/<user か org 名>/` に `.claude-plugin/plugin.json` を作り、`skills/<スキル名>` を submodule 内へ相対 symlink する
+- 更新: `git submodule update --remote vendor/<名前>` を実行して commit する
+- 取り外し: `claude/plugins/` と `vendor/` から消し、`~/.claude/skills/` のリンクを削除する
 
 ## Claude Code の skills
 

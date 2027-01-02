@@ -57,8 +57,14 @@ if [[ -f "$DOTFILES_DIR/gemini/config/GEMINI.md" ]]; then
     ln -fs "$source_file" "$destination" || exit 1
 fi
 
-# poteto-mode(pstack)は APM で Claude Code に配布できないため、公式の plugin として入れる
-if command -v claude > /dev/null; then
-    claude plugin marketplace add cursor/plugins || exit 1
-    claude plugin install pstack@cursor-plugins || exit 1
-fi
+# 外部の plugin とスキルは claude/plugins/ に置き、skills-dir plugin として読み込ませる
+for plugin in "$DOTFILES_DIR"/claude/plugins/*; do
+    [[ -d "$plugin" ]] || continue
+    destination="$HOME/.claude/skills/$(basename "$plugin")"
+    if [[ -e "$destination" && ! -L "$destination" ]]; then
+        printf 'plugin のリンクを作成できません: %s\n既存の宛先を退避してから再実行してください。\n' "$destination" >&2
+        exit 1
+    fi
+    mkdir -p "$HOME/.claude/skills" || exit 1
+    ln -sfn "$plugin" "$destination" || exit 1
+done
