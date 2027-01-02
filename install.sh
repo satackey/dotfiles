@@ -45,3 +45,26 @@ if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
         fi
     done
 fi
+
+if [[ -f "$DOTFILES_DIR/gemini/config/GEMINI.md" ]]; then
+    source_file="$DOTFILES_DIR/gemini/config/GEMINI.md"
+    destination="$HOME/.gemini/config/GEMINI.md"
+    if [[ -d "$destination" ]] || { [[ -e "$destination" && ! -L "$destination" ]] && ! cmp -s "$source_file" "$destination"; }; then
+        printf 'GEMINI.md のリンクを作成できません: %s\n内容を gemini/config/GEMINI.md に統合して宛先を空けてから再実行してください。\n' "$destination" >&2
+        exit 1
+    fi
+    mkdir -p "$HOME/.gemini/config" || exit 1
+    ln -fs "$source_file" "$destination" || exit 1
+fi
+
+# 外部の plugin とスキルは claude/plugins/ に置き、skills-dir plugin として読み込ませる
+for plugin in "$DOTFILES_DIR"/claude/plugins/*; do
+    [[ -d "$plugin" ]] || continue
+    destination="$HOME/.claude/skills/$(basename "$plugin")"
+    if [[ -e "$destination" && ! -L "$destination" ]]; then
+        printf 'plugin のリンクを作成できません: %s\n既存の宛先を退避してから再実行してください。\n' "$destination" >&2
+        exit 1
+    fi
+    mkdir -p "$HOME/.claude/skills" || exit 1
+    ln -sfn "$plugin" "$destination" || exit 1
+done

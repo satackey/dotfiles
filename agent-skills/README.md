@@ -10,7 +10,7 @@
 | `root-agent-supervision-t3code` | T3 Code での委任と監督の手順 |
 | `how-to-manage-skill` | スキルを追加・更新・配布する手順 |
 
-`apm install -g` は相対ローカルパスに対応していない。自作スキルは `git: satackey/dotfiles` と `path: agent-skills/...` で既定ブランチ上の原本を参照する。外部スキルはコミット SHA を `ref` に指定する。
+`apm install -g` は相対ローカルパスに対応していない。自作スキルは `git: satackey/dotfiles` と `path: agent-skills/...` で既定ブランチ上の原本を参照する。外部スキルは APM で配らず、[外部の plugin とスキル](../README.md#外部の-plugin-とスキル)の手順で追加する。
 
 ## セットアップ
 
@@ -33,5 +33,5 @@ APM で配布する前に `npx skills list -g` で既存のユーザースコー
 ## 確認・更新・復元
 
 - `apm list` で表示対象のスキル配置を確認する。APM 1.0.2 はロックファイルのシンボリックリンクを追わないため、一覧からロックとの一致は確認できない。Antigravity の配置は `~/.gemini/config/skills/` で直接確認する。
-- `apm outdated -g` で更新候補を確認する。外部スキルを更新するときは、リポジトリの `agent-skills/apm.yml` で対象の `ref` を新しいコミット SHA に変更し、`apm install -g` で反映する。リンク構成では `apm update -g` がマニフェストの固定 SHA を書き換えようとすると失敗する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
+- `apm outdated -g` で更新候補を確認する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
 - ロック済みの構成の復元・照合には、対応するマニフェストとロックファイルをそろえて `apm install -g --frozen` を実行し、`Deployed files verified against apm.lock.yaml` を確認する。初回は `apm install -g` でロックファイルが生成される。
