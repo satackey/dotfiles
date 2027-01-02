@@ -33,5 +33,5 @@ APM で配布する前に `npx skills list -g` で既存のユーザースコー
 ## 確認・更新・復元
 
 - `apm list` で表示対象のスキル配置を確認する。APM 1.0.2 はロックファイルのシンボリックリンクを追わないため、一覧からロックとの一致は確認できない。Antigravity の配置は `~/.gemini/config/skills/` で直接確認する。
-- `apm outdated -g` で更新候補を確認する。リンク構成では `apm update -g` がマニフェストの固定 SHA を書き換えようとすると失敗する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
+- `apm outdated -g` で更新候補を確認する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
 - ロック済みの構成の復元・照合には、対応するマニフェストとロックファイルをそろえて `apm install -g --frozen` を実行し、`Deployed files verified against apm.lock.yaml` を確認する。初回は `apm install -g` でロックファイルが生成される。
