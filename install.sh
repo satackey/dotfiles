@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 
+DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+
 if which apt-get > /dev/null; then
     apt-get install -y zsh
     chsh -s /usr/bin/zsh
 fi
 
-pushd "$(dirname ${BASH_SOURCE[0]})";
-git submodule update --init --recursive
-popd
+git -C "$DOTFILES_DIR" submodule update --init --recursive || exit 1
 
-DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for file in "$DOTFILES_DIR"/.[!.]*; do
     filename="$(basename "$file")"
     # .git, .gitmodules, .gitignore を除外
