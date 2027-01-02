@@ -18,6 +18,29 @@
 外部のものは `vendor/github.com/<org>/<repo>/` の submodule(commit で版を固定)に置き、`claude/plugins/<user か org 名>/` から参照します。
 `install.sh` が `claude/plugins/*` を `~/.claude/skills/` にリンクし、Claude Code は `<plugin名>@skills-dir` として読み込みます。
 
+### submodule で版を固定している理由
+
+2027-01-02 の決定です([PR #8](https://github.com/satackey/dotfiles/pull/8))。
+
+- marketplace からの導入をやめた
+  - `install.sh` に plugin の名前が増えていくのは、設計として避けたい
+  - 版が固定されず、`install.sh` を流し直しても更新されない
+- 当時の APM(1.0.2)では、本家の pstack を plugin のまま入れられなかった
+  - `plugin.json` が Agent Plugins 形式と判定され、`copilot` 向けにしか配れない
+  - 移植版なら APM で入るものもあったが、第三者の独自の変更と hook が含まれる
+- submodule と symlink なら、両方の問題を避けられた
+  - 本家の中身がそのまま plugin として読み込まれ、agent も使える
+  - submodule の commit が lock の代わりになる
+  - `install.sh` は `claude/plugins/*` をまとめてリンクするだけで、plugin の名前を持たない
+- `unslop` と `unslop-anything` も APM から submodule に移した
+  - 呼び名を `<user か org 名>:<スキル名>` にそろえ、同じ名前の衝突を避けるため
+  - 版の固定だけなら APM の `ref` でもできていた
+- その後に分かったこと
+  - plugin のディレクトリではなく `skills/` を指せば、pstack のスキルも APM で配れる。Claude 以外にはこの方法で配っている
+  - この方法では agent と `pstack:` などの接頭辞が失われるので、Claude は plugin のままにしている
+
+### 手順
+
 - 追加: `git submodule add --depth 1 <URL> vendor/github.com/<org>/<repo>` のあと、`claude/plugins/<user か org 名>/` に `.claude-plugin/plugin.json` を作り、`skills/<スキル名>` を submodule 内へ相対 symlink する
 - Claude 以外にも配る: `agent-skills/apm.yml` に `path: "~/.apm/vendor/github.com/<org>/<repo>/..."` と `targets: [agent-skills, antigravity]` を足して `apm install -g` を実行する。パスは `skills/` 配下を指す(plugin のディレクトリを指すと配布されない)。配置先の名前がぶつかるときは `alias` を付ける
 - 更新: `git submodule update --remote vendor/github.com/<org>/<repo>` を実行して commit し、`apm install -g` を実行する
