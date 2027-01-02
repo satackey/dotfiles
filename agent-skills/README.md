@@ -22,10 +22,10 @@
 | エージェント | 配置先 |
 | --- | --- |
 | Claude (`claude`) | `~/.claude/skills/` |
-| Codex (`codex`) | `~/.agents/skills/` |
+| Codex、DeepSeek Harness (`dsh`)、OpenCode (`agent-skills`) | `~/.agents/skills/` |
 | Antigravity (`antigravity`) | `~/.gemini/config/skills/` |
 
-個別の配布対象は [apm.yml](apm.yml) を参照。APM 1.0.2 では `agy` は CLI の `--target` で使える Antigravity の別名。
+個別の配布対象は [apm.yml](apm.yml) を参照。APM 1.0.2 では `agy` は CLI の `--target` だけで使える Antigravity の別名で、`apm.yml` には `antigravity` と書く。
 
 ### npx skills から切り替える場合
 

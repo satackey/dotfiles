@@ -1,6 +1,6 @@
 name: dotfiles-agent-skills
 version: 1.0.0
-targets: [claude, codex, antigravity]
+targets: [claude, agent-skills, antigravity]
 dependencies:
   apm:
     - git: satackey/dotfiles
@@ -15,4 +15,3 @@ dependencies:
       path: agent-skills/writing-skill
     - git: satackey/dotfiles
       path: agent-skills/root-agent-supervision-t3code
-      targets: [claude]
