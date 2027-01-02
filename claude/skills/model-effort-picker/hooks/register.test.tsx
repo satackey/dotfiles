@@ -56,10 +56,21 @@ const CATALOG = JSON.stringify({
 
 type Request = { model: string; effort?: unknown }
 
+// managed settings で opus / low に固定しとる組織
+const ORG = { model: 'claude-opus-9', effortLevel: 'low' }
+
 // プラグインの下に座るエンジン役。turn.step に渡ってきた値を記録する
-const engine = (on: On, file: string | null = CATALOG, answer?: string) => {
+const engine = (
+  on: On,
+  file: string | null = CATALOG,
+  answer?: string,
+  policy: object = ORG,
+) => {
   const requests: Request[] = []
+  on('settings.read', () => ({ value: policy as never }))
   on('env.get', () => ({ value: '/home/test' }))
+  on('session.id', () => ({ value: 's1' }))
+  on('session.model', () => ({ value: 'claude-opus-9' }))
   on('fs.list', () => {
     if (file === null) {
       throw new Error('ENOENT')
@@ -101,7 +112,7 @@ const run = async (stream: AsyncIterable<unknown>) => {
   }
 }
 
-test('未選択なら main の sonnet / medium を送る', async ($, on) => {
+test('未選択の opus / low は sonnet / medium に入れ替える', async ($, on) => {
   mock.store(on)
   const requests = engine(on)
 
@@ -110,8 +121,108 @@ test('未選択なら main の sonnet / medium を送る', async ($, on) => {
   expect(requests).toEqual([{ model: 'claude-sonnet-9', effort: 'medium' }])
 })
 
+test('未選択の sonnet / medium は opus / low に入れ替える', async ($, on) => {
+  mock.store(on)
+  const requests = engine(on)
+
+  await run(
+    $.turn.step({ ...STEP, model: 'claude-sonnet-9', effort: 'medium' }),
+  )
+
+  expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'low' }])
+})
+
+for (const [id, effort] of [
+  ['claude-opus-9', 'high'],
+  ['claude-sonnet-9', 'low'],
+  ['claude-opus-8', 'low'],
+] as const) {
+  test(`既定の組やなければそのまま送る (${id} / ${effort})`, async ($, on) => {
+    mock.store(on)
+    const requests = engine(on)
+
+    await run($.turn.step({ ...STEP, model: id, effort }))
+
+    expect(requests).toEqual([{ model: id, effort }])
+  })
+}
+
+for (const [name, policy, from, to] of [
+  ['managed settings が無ければそのまま', {}, ['claude-opus-9', 'low'], ['claude-opus-9', 'low']],
+  ['組織の既定に追従する', { model: 'claude-haiku-1', effortLevel: 'high' }, ['claude-haiku-1', 'high'], ['claude-sonnet-9', 'medium']],
+  [
+    'model ごとの effort を優先する',
+    { model: 'opus', effortLevel: 'high', modelSettings: { 'claude-opus-9': { effortLevel: 'low' } } },
+    ['claude-opus-9', 'low'],
+    ['claude-sonnet-9', 'medium'],
+  ],
+  ['組織が model だけなら effort はそのまま', { model: 'opus' }, ['claude-sonnet-9', 'medium'], ['opus', 'medium']],
+] as const) {
+  test(name, async ($, on) => {
+    mock.store(on)
+    const requests = engine(on, CATALOG, undefined, policy)
+
+    await run($.turn.step({ ...STEP, model: from[0], effort: from[1] }))
+
+    expect(requests[0]?.effort).toBe(to[1])
+    // 別名は一覧の ID に読み替わる
+    expect(requests[0]?.model).toBe(to[0] === 'opus' ? 'claude-opus-9' : to[0])
+  })
+}
+
+test(
+  '自分の既定は config で変えられる',
+  { options: { model: 'claude-haiku-1', effort: 'high' } },
+  async ($, on) => {
+    mock.store(on)
+    const requests = engine(on)
+
+    await run($.turn.step(STEP))
+
+    expect(requests).toEqual([{ model: 'claude-haiku-1', effort: 'high' }])
+  },
+)
+
+test('毎ターン入れ替えて、/model と /effort は打たへん', async ($, on) => {
+  mock.store(on)
+  const requests = engine(on)
+  const commands: string[] = []
+  on('command.run', (_, e) => {
+    commands.push(e.command)
+
+    return { text: 'ok' }
+  })
+
+  await run($.turn.step(STEP))
+  await run($.turn.step({ ...STEP, turnId: 't2' }))
+
+  expect(requests.map(r => r.effort)).toEqual(['medium', 'medium'])
+  expect(commands).toEqual([])
+})
+
+test('他のセッションや旧版の保存値は引き継がへん', async ($, on) => {
+  mock.store(on, {
+    choice: { model: 'claude-opus-9', effort: 'max' },
+    'choice:s0': { model: 'claude-opus-9', effort: 'max' },
+  })
+  const requests = engine(on)
+
+  await run($.turn.step(STEP))
+
+  expect(requests).toEqual([{ model: 'claude-sonnet-9', effort: 'medium' }])
+})
+
+test('同じセッションの保存値は再開しても使う', async ($, on) => {
+  mock.store(on, { 'choice:s1': { model: 'claude-opus-9', effort: 'max' } })
+  const requests = engine(on)
+
+  await run($.turn.step(STEP))
+
+  expect(requests).toEqual([{ model: 'claude-opus-9', effort: 'max' }])
+})
+
 test('subagent は差し替えない', async ($, on) => {
-  mock.store(on, { choice: { model: 'claude-sonnet-9', effort: 'max' } })
+  mock.store(on, { 'choice:s1': { model: 'claude-sonnet-9', effort: 'max' } })
   const requests = engine(on)
 
   await run($.turn.step({ ...STEP, agentId: 'a1' }))
@@ -120,7 +231,7 @@ test('subagent は差し替えない', async ($, on) => {
 })
 
 test('昔の別名の保存値は main の ID に読み替える', async ($, on) => {
-  mock.store(on, { choice: { model: 'opus', effort: 'xhigh' } })
+  mock.store(on, { 'choice:s1': { model: 'opus', effort: 'xhigh' } })
   const requests = engine(on)
 
   await run($.turn.step(STEP))
@@ -129,7 +240,7 @@ test('昔の別名の保存値は main の ID に読み替える', async ($, on)
 })
 
 test('一覧から消えた ID は既定にする', async ($, on) => {
-  mock.store(on, { choice: { model: 'claude-old', effort: 'high' } })
+  mock.store(on, { 'choice:s1': { model: 'claude-old', effort: 'high' } })
   const requests = engine(on)
 
   await run($.turn.step(STEP))

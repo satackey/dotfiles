@@ -1,6 +1,20 @@
 {
   "name": "model-effort-picker",
-  "version": "0.1.0",
-  "description": "入力欄の上で model × effort を1クリックで選んで、メインスレッドのリクエストだけ差し替える",
-  "types": "./types/index.d.ts"
+  "version": "0.4.0",
+  "description": "入力欄下のチップから model と effort を選ぶ。選んでいない間は、組織の既定と自分の既定を入れ替えて送る",
+  "userConfig": {
+    "model": {
+      "type": "string",
+      "title": "自分の既定 model",
+      "description": "組織の既定の代わりに使う model。別名(sonnet など)か正式な ID",
+      "default": "sonnet"
+    },
+    "effort": {
+      "type": "string",
+      "title": "自分の既定 effort",
+      "description": "組織の既定の代わりに使う effort",
+      "options": ["low", "medium", "high", "xhigh", "max"],
+      "default": "medium"
+    }
+  }
 }
