@@ -3,8 +3,10 @@
 ```shell
 % cd
 % git clone --recursive https://github.com/satackey/dotfiles.git
-% ln -fs dotfiles/.(*~git~gitmodules~gitignore) .
+% bash dotfiles/install.sh
 ```
+
+共通スキルの配布は [エージェントスキルのセットアップ](agent-skills/README.md#セットアップ)を参照してください。
 
 ## Claude Code の skills
 
