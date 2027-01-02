@@ -9,6 +9,7 @@
 | `root-agent-supervision` | root エージェントの委任と受け入れの手順 |
 | `root-agent-supervision-t3code` | T3 Code での委任と監督の手順 |
 | `how-to-manage-skill` | スキルを追加・更新・配布する手順 |
+| `writing-skill` | スキルの書き方 |
 
 `apm install -g` は相対ローカルパスに対応していない。自作スキルは `git: satackey/dotfiles` と `path: agent-skills/...` で既定ブランチ上の原本を参照する。外部スキルは APM で配らず、[外部の plugin とスキル](../README.md#外部の-plugin-とスキル)の手順で追加する。
 
