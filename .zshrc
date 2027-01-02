@@ -31,3 +31,21 @@ fi
 ### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
 export PATH="/Users/satackey/.rd/bin:$PATH"
 ### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+
+[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
+
+# Added by Antigravity
+export PATH="/Users/satackey/.antigravity/antigravity/bin:$PATH"
+
+export PATH="/Users/satackey/.local/bin:$PATH"
+
+# Darkbloom
+export PATH="$HOME/.darkbloom/bin:$PATH"
+
+# pnpm
+export PNPM_HOME="/Users/satackey/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end

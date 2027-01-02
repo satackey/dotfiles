@@ -69,3 +69,6 @@ fi
 if [ -d ~/.orbstack ]; then
   source ~/.orbstack/shell/init.zsh 2>/dev/null || :
 fi
+
+# Added by Antigravity CLI installer
+export PATH="/Users/satackey/.local/bin:$PATH"
