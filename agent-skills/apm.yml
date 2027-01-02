@@ -1,6 +1,6 @@
 name: dotfiles-agent-skills
 version: 1.0.0
-targets: [claude, codex, antigravity]
+targets: [claude, agent-skills, antigravity]
 dependencies:
   apm:
     - git: satackey/dotfiles
@@ -15,4 +15,12 @@ dependencies:
       path: agent-skills/writing-skill
     - git: satackey/dotfiles
       path: agent-skills/root-agent-supervision-t3code
-      targets: [claude]
+    # 外部のスキル。~/.apm/vendor は install.sh がリポジトリの vendor/ に張るリンク。
+    # Claude は claude/plugins/ の plugin で読むので配布先に含めない
+    - path: "~/.apm/vendor/github.com/cursor/plugins/pstack/skills"
+      targets: [agent-skills, antigravity]
+    - path: "~/.apm/vendor/github.com/erkamyaman/unslop-anything/skills/unslop-anything"
+      targets: [agent-skills, antigravity]
+    - path: "~/.apm/vendor/github.com/heydamir/unslop/skills/unslop"
+      alias: heydamir-unslop  # pstack の unslop と配置先の名前がぶつかるため
+      targets: [agent-skills, antigravity]
