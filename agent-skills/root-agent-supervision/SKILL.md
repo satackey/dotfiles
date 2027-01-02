@@ -26,6 +26,15 @@ rootは監督、subagentは実装を担当する。このskill自体は追加の
   - 認証情報の登録や受け渡し。値はチャットやログに出さず、環境が用意する秘密情報の受け渡しの手段を使う
   - パスワードや2要素認証など、人にしかできない操作
 
+## subagentには poteto-mode を使わせる
+
+実装・調査を任せるsubagentには、pstack の `poteto-mode` に従わせる。root自身には適用しない(rootは書かない)。
+
+- 依頼文に「最初に `poteto-mode` の `SKILL.md` を読んで従う」と書き、絶対パスを添える。`poteto-mode` はモデルから呼び出せないskillなので、skill名を書くだけでは使われない。
+- パスは、`claude plugin list --json` の `pstack@cursor-plugins` の `installPath` に `skills/poteto-mode/SKILL.md` を足したもの。Claude 以外のsubagentも、同じマシンならこのファイルを読める。
+- 別のマシンや隔離環境で読めない場合や、未導入の場合は、poteto-mode なしで依頼し、その旨を利用者に報告する。
+- このskillと依頼文の指定(止まって聞く操作、所有範囲、subagentの種類・model・設定)は、`poteto-mode` の自律実行やmodelの指定より優先する。依頼文にもそう書く。
+
 ## 待つ
 
 - 完了・質問の通知を待つ。定期pollingや、進捗の問い合わせの反復はしない。waitのtimeoutは失敗を意味しない。

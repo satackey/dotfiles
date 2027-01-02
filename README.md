@@ -8,6 +8,21 @@
 
 共通スキルの配布は [エージェントスキルのセットアップ](agent-skills/README.md#セットアップ)を参照してください。
 
+## Antigravity (`agy`) の返答の口調
+
+原本は [gemini/config/GEMINI.md](gemini/config/GEMINI.md) です。`install.sh` が `~/.gemini/config/GEMINI.md` にリンクします。
+内容の違うファイルがすでにある場合は、エラーで終了します。
+
+## Claude Code の plugins
+
+### pstack(poteto-mode)
+
+[cursor/plugins の pstack](https://github.com/cursor/plugins/tree/main/pstack) を、`install.sh` が `pstack@cursor-plugins` として入れます
+(`claude` コマンドがある場合のみ)。使うときは `/pstack:poteto-mode` です。
+
+- 更新: `claude plugin update pstack@cursor-plugins`
+- 取り外し: `claude plugin uninstall pstack@cursor-plugins`
+
 ## Claude Code の skills
 
 ### model-effort-picker

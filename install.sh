@@ -45,3 +45,20 @@ if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
         fi
     done
 fi
+
+if [[ -f "$DOTFILES_DIR/gemini/config/GEMINI.md" ]]; then
+    source_file="$DOTFILES_DIR/gemini/config/GEMINI.md"
+    destination="$HOME/.gemini/config/GEMINI.md"
+    if [[ -d "$destination" ]] || { [[ -e "$destination" && ! -L "$destination" ]] && ! cmp -s "$source_file" "$destination"; }; then
+        printf 'GEMINI.md のリンクを作成できません: %s\n内容を gemini/config/GEMINI.md に統合して宛先を空けてから再実行してください。\n' "$destination" >&2
+        exit 1
+    fi
+    mkdir -p "$HOME/.gemini/config" || exit 1
+    ln -fs "$source_file" "$destination" || exit 1
+fi
+
+# poteto-mode(pstack)は APM で Claude Code に配布できないため、公式の plugin として入れる
+if command -v claude > /dev/null; then
+    claude plugin marketplace add cursor/plugins || exit 1
+    claude plugin install pstack@cursor-plugins || exit 1
+fi
