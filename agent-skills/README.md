@@ -11,7 +11,9 @@
 | `how-to-manage-skill` | スキルを追加・更新・配布する手順 |
 | `writing-skill` | スキルの書き方 |
 
-`apm install -g` は相対ローカルパスに対応していない。自作スキルは `git: satackey/dotfiles` と `path: agent-skills/...` で既定ブランチ上の原本を参照する。外部スキルは APM で配らず、[外部の plugin とスキル](../README.md#外部の-plugin-とスキル)の手順で追加する。
+`apm install -g` は相対ローカルパスに対応していない。自作スキルは `git: satackey/dotfiles` と `path: agent-skills/...` で既定ブランチ上の原本を参照する。外部スキルは submodule で版を固定し、`~/.apm/vendor/...` のパスで参照する([外部の plugin とスキル](../README.md#外部の-plugin-とスキル))。`~/.apm/vendor` は `install.sh` がリポジトリの `vendor/` に張るリンク。`apm install -g` は相対パスを扱えないため、clone の場所は `apm.yml` ではなくこのリンクが持つ。
+
+外部スキルの配布先は `agent-skills` と `antigravity` だけにする。Claude は plugin として読むので、`<user か org 名>:<スキル名>` の呼び名と plugin の agent がそのまま使える。
 
 ## セットアップ
 
@@ -35,5 +37,6 @@ APM で配布する前に `npx skills list -g` で既存のユーザースコー
 
 - `apm list` で表示対象のスキル配置を確認する。APM 1.0.2 はロックファイルのシンボリックリンクを追わないため、一覧からロックとの一致は確認できない。Antigravity の配置は `~/.gemini/config/skills/` で直接確認する。
 - 既定ブランチの自作スキルの変更を取り込むときは `apm update -g` を実行する。`apm install -g` は lock の commit のままになる。
+- 外部スキルは submodule を更新したあと `apm install -g` で反映する。
 - `apm outdated -g` で更新候補を確認する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
 - ロック済みの構成の復元・照合には、対応するマニフェストとロックファイルをそろえて `apm install -g --frozen` を実行し、`Deployed files verified against apm.lock.yaml` を確認する。初回は `apm install -g` でロックファイルが生成される。

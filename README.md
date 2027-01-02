@@ -19,8 +19,9 @@
 `install.sh` が `claude/plugins/*` を `~/.claude/skills/` にリンクし、Claude Code は `<plugin名>@skills-dir` として読み込みます。
 
 - 追加: `git submodule add --depth 1 <URL> vendor/github.com/<org>/<repo>` のあと、`claude/plugins/<user か org 名>/` に `.claude-plugin/plugin.json` を作り、`skills/<スキル名>` を submodule 内へ相対 symlink する
-- 更新: `git submodule update --remote vendor/github.com/<org>/<repo>` を実行して commit する
-- 取り外し: `claude/plugins/` と `vendor/` から消し、`~/.claude/skills/` のリンクを削除する
+- Claude 以外にも配る: `agent-skills/apm.yml` に `path: "~/.apm/vendor/github.com/<org>/<repo>/..."` と `targets: [agent-skills, antigravity]` を足して `apm install -g` を実行する。パスは `skills/` 配下を指す(plugin のディレクトリを指すと配布されない)。配置先の名前がぶつかるときは `alias` を付ける
+- 更新: `git submodule update --remote vendor/github.com/<org>/<repo>` を実行して commit し、`apm install -g` を実行する
+- 取り外し: 先に `apm uninstall -g '<apm.yml の path>'` を実行する(配置したスキルと `apm.yml` の記述が消える。`apm.yml` から行を消すだけでは配置したスキルが残る)。そのあと `claude/plugins/` と `vendor/` から消し、`~/.claude/skills/` のリンクを削除する
 
 ## Claude Code の skills
 

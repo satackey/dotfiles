@@ -60,7 +60,15 @@ if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
         fi
     done
 
+    destination="$HOME/.apm/vendor"
+    if [[ -e "$destination" && ! -L "$destination" ]]; then
+        printf 'APM のリンクを作成できません: %s\n既存の宛先を退避してから再実行してください。\n' "$destination" >&2
+        exit 1
+    fi
+
     mkdir -p "$HOME/.apm" || exit 1
+    # apm.yml が外部スキルを clone の場所によらず参照できるようにする
+    ln -sfn "$DOTFILES_DIR/vendor" "$HOME/.apm/vendor" || exit 1
     for filename in apm.yml apm.lock.yaml; do
         source_file="$DOTFILES_DIR/agent-skills/$filename"
         if [[ -f "$source_file" ]]; then
