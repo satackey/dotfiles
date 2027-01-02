@@ -17,3 +17,11 @@ for file in "$DOTFILES_DIR"/.[!.]*; do
         ln -fs "$file" ~/"$filename"
     fi
 done
+
+if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
+    mkdir -p "$HOME/.apm"
+    ln -fs "$DOTFILES_DIR/agent-skills/apm.yml" "$HOME/.apm/apm.yml"
+    if [[ -f "$DOTFILES_DIR/agent-skills/apm.lock.yaml" ]]; then
+        ln -fs "$DOTFILES_DIR/agent-skills/apm.lock.yaml" "$HOME/.apm/apm.lock.yaml"
+    fi
+fi

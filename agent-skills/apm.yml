@@ -1,0 +1,24 @@
+name: dotfiles-agent-skills
+version: 1.0.0
+targets: [claude, codex, antigravity]
+dependencies:
+  apm:
+    - git: satackey/dotfiles
+      path: agent-skills/backlog-based-development
+    - git: satackey/dotfiles
+      path: agent-skills/code-of-conduct
+    - git: satackey/dotfiles
+      path: agent-skills/root-agent-supervision
+    - git: satackey/dotfiles
+      path: agent-skills/how-to-manage-skill
+    - git: satackey/dotfiles
+      path: agent-skills/root-agent-supervision-t3code
+      targets: [claude]
+    - git: heydamir/unslop
+      path: skills/unslop
+      ref: 86c7e48a902b3ebab404a79489efdf16ae068773
+      targets: [claude]
+    - git: erkamyaman/unslop-anything
+      path: skills/unslop-anything
+      ref: cb36b1730fbc0022293a5a7795787bfbad78cd25
+      targets: [claude]
