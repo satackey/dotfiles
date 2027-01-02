@@ -15,7 +15,7 @@
 
 ## 外部の plugin とスキル
 
-外部のものは `vendor/` の submodule(commit で版を固定)に置き、`claude/plugins/<user か org 名>/` から参照します。
+外部のものは `vendor/github.com/<org>/<repo>/` の submodule(commit で版を固定)に置き、`claude/plugins/<user か org 名>/` から参照します。
 `install.sh` が `claude/plugins/*` を `~/.claude/skills/` にリンクし、Claude Code は `<plugin名>@skills-dir` として読み込みます。
 
 | 呼び出す名前 | 配布元 |
@@ -24,8 +24,8 @@
 | `/heydamir:unslop` | [heydamir/unslop](https://github.com/heydamir/unslop) |
 | `/erkamyaman:unslop-anything` | [erkamyaman/unslop-anything](https://github.com/erkamyaman/unslop-anything) |
 
-- 追加: `git submodule add --depth 1 <URL> vendor/<名前>` のあと、`claude/plugins/<user か org 名>/` に `.claude-plugin/plugin.json` を作り、`skills/<スキル名>` を submodule 内へ相対 symlink する
-- 更新: `git submodule update --remote vendor/<名前>` を実行して commit する
+- 追加: `git submodule add --depth 1 <URL> vendor/github.com/<org>/<repo>` のあと、`claude/plugins/<user か org 名>/` に `.claude-plugin/plugin.json` を作り、`skills/<スキル名>` を submodule 内へ相対 symlink する
+- 更新: `git submodule update --remote vendor/github.com/<org>/<repo>` を実行して commit する
 - 取り外し: `claude/plugins/` と `vendor/` から消し、`~/.claude/skills/` のリンクを削除する
 
 ## Claude Code の skills

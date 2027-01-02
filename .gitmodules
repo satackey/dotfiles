@@ -1,15 +1,15 @@
 [submodule ".zprezto"]
 	path = .zprezto
 	url = https://github.com/sorin-ionescu/prezto.git
-[submodule "vendor/cursor-plugins"]
-	path = vendor/cursor-plugins
+[submodule "vendor/github.com/cursor/plugins"]
+	path = vendor/github.com/cursor/plugins
 	url = https://github.com/cursor/plugins.git
 	shallow = true
-[submodule "vendor/heydamir-unslop"]
+[submodule "vendor/github.com/heydamir/unslop"]
 	path = vendor/heydamir-unslop
 	url = https://github.com/heydamir/unslop.git
 	shallow = true
-[submodule "vendor/erkamyaman-unslop-anything"]
+[submodule "vendor/github.com/erkamyaman/unslop-anything"]
 	path = vendor/erkamyaman-unslop-anything
 	url = https://github.com/erkamyaman/unslop-anything.git
 	shallow = true
