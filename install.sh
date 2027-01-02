@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-DOTFILES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+DOTFILES_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
 
 if which apt-get > /dev/null; then
-    apt-get install -y zsh
-    chsh -s /usr/bin/zsh
+    apt-get install -y zsh || exit 1
+    chsh -s /usr/bin/zsh || exit 1
 fi
 
 git -C "$DOTFILES_DIR" submodule update --init --recursive || exit 1
