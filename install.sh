@@ -2,6 +2,23 @@
 
 DOTFILES_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
 
+# ~/.config は実ディレクトリのままにして、管理しているものだけをリンクする。
+# 途中まで書き換えないように、宛先は最初にすべて確認する。
+if [[ -L "$HOME/.config" ]]; then
+    printf '%s が symlink です。中身を実ディレクトリの ~/.config へ移してから再実行してください。\n' "$HOME/.config" >&2
+    exit 1
+fi
+destination="$HOME/.config/git/ignore"
+if [[ -d "$destination" ]] || { [[ -e "$destination" && ! -L "$destination" ]] && ! cmp -s "$DOTFILES_DIR/.config/git/ignore" "$destination"; }; then
+    printf 'git の ignore のリンクを作成できません: %s\n内容を .config/git/ignore に統合して宛先を空けてから再実行してください。\n' "$destination" >&2
+    exit 1
+fi
+destination="$HOME/.config/karabiner"
+if [[ -e "$destination" && ! -L "$destination" ]]; then
+    printf 'Karabiner の設定のリンクを作成できません: %s\n必要な設定を .config/karabiner に統合し、宛先を退避してから再実行してください。\n' "$destination" >&2
+    exit 1
+fi
+
 if which apt-get > /dev/null; then
     apt-get install -y zsh || exit 1
     chsh -s /usr/bin/zsh || exit 1
@@ -11,8 +28,9 @@ git -C "$DOTFILES_DIR" submodule update --init --recursive || exit 1
 
 for file in "$DOTFILES_DIR"/.[!.]*; do
     filename="$(basename "$file")"
-    # .git, .gitmodules, .gitignore と、Claude Code が checkout 内に作る .claude を除外
-    if [[ ! "$filename" =~ ^\.(git(modules|ignore)?|claude)$ ]]; then
+    # .git, .gitmodules, .gitignore と、Claude Code が checkout 内に作る .claude を除外。
+    # .config は下で個別にリンクする
+    if [[ ! "$filename" =~ ^\.(git(modules|ignore)?|claude|config)$ ]]; then
         destination="$HOME/$filename"
         if [[ -L "$destination" ]]; then
             if [[ "$(readlink "$destination")" == "$file" ]]; then
@@ -25,6 +43,11 @@ for file in "$DOTFILES_DIR"/.[!.]*; do
         ln -sfn "$file" "$destination" || exit 1
     fi
 done
+
+mkdir -p "$HOME/.config/git" || exit 1
+ln -sfn "$DOTFILES_DIR/.config/git/ignore" "$HOME/.config/git/ignore" || exit 1
+# Karabiner-Elements は karabiner.json 単体の symlink だと変更を検知できないため、ディレクトリごとリンクする
+ln -sfn "$DOTFILES_DIR/.config/karabiner" "$HOME/.config/karabiner" || exit 1
 
 if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
     for filename in apm.yml apm.lock.yaml; do
