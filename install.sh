@@ -11,8 +11,8 @@ git -C "$DOTFILES_DIR" submodule update --init --recursive || exit 1
 
 for file in "$DOTFILES_DIR"/.[!.]*; do
     filename="$(basename "$file")"
-    # .git, .gitmodules, .gitignore を除外
-    if [[ ! "$filename" =~ ^\.git(modules|ignore)?$ ]]; then
+    # .git, .gitmodules, .gitignore と、Claude Code が checkout 内に作る .claude を除外
+    if [[ ! "$filename" =~ ^\.(git(modules|ignore)?|claude)$ ]]; then
         destination="$HOME/$filename"
         if [[ -L "$destination" ]]; then
             if [[ "$(readlink "$destination")" == "$file" ]]; then
