@@ -16,13 +16,15 @@
 
 リポジトリのルートで `bash install.sh` を実行すると、配布設定が `~/.apm/apm.yml` にリンクされる。リポジトリに `apm.lock.yaml` があれば `~/.apm/apm.lock.yaml` にもリンクされる。その後、`apm install -g` で配布する。
 
+対象の宛先に既存の通常ファイルがある場合は、APM のリンクを作成せずエラーで終了する。内容を必要に応じてリポジトリ側の対応ファイルに統合し、既存ファイルを退避してから再実行する。例えば `mv ~/.apm/apm.yml ~/.apm/apm.yml.bak` で退避できる。
+
 | エージェント | 配置先 | スキル数 |
 | --- | --- | --- |
 | Claude (`claude`) | `~/.claude/skills/` | 7 |
 | Codex (`codex`) | `~/.agents/skills/` | 4 |
 | Antigravity (`antigravity`) | `~/.gemini/config/skills/` | 4 |
 
-`root-agent-supervision-t3code`、`unslop`、`unslop-anything` の配布先は Claude。残りの 4 スキルは 3 つの配布先すべてに入る。APM 1.0.2 では `agy` も Antigravity のターゲット名として使える。
+`root-agent-supervision-t3code`、`unslop`、`unslop-anything` の配布先は Claude。残りの 4 スキルは 3 つの配布先すべてに入る。APM 1.0.2 ではマニフェストの `targets` に `antigravity` を書く。`agy` は CLI の `--target` で使える別名。
 
 ### npx skills から切り替える場合
 
