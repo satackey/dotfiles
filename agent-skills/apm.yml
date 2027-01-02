@@ -12,5 +12,7 @@ dependencies:
     - git: satackey/dotfiles
       path: agent-skills/how-to-manage-skill
     - git: satackey/dotfiles
+      path: agent-skills/writing-skill
+    - git: satackey/dotfiles
       path: agent-skills/root-agent-supervision-t3code
       targets: [claude]
