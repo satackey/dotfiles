@@ -19,9 +19,16 @@ for file in "$DOTFILES_DIR"/.[!.]*; do
 done
 
 if [[ -f "$DOTFILES_DIR/agent-skills/apm.yml" ]]; then
-    mkdir -p "$HOME/.apm"
-    ln -fs "$DOTFILES_DIR/agent-skills/apm.yml" "$HOME/.apm/apm.yml"
-    if [[ -f "$DOTFILES_DIR/agent-skills/apm.lock.yaml" ]]; then
-        ln -fs "$DOTFILES_DIR/agent-skills/apm.lock.yaml" "$HOME/.apm/apm.lock.yaml"
-    fi
+    mkdir -p "$HOME/.apm" || exit 1
+    for filename in apm.yml apm.lock.yaml; do
+        source_file="$DOTFILES_DIR/agent-skills/$filename"
+        destination="$HOME/.apm/$filename"
+        if [[ -d "$destination" ]]; then
+            printf 'APM のリンク先がディレクトリです: %s\n' "$destination" >&2
+            exit 1
+        fi
+        if [[ -f "$source_file" ]]; then
+            ln -fs "$source_file" "$destination" || exit 1
+        fi
+    done
 fi
