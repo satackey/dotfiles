@@ -14,7 +14,16 @@ for file in "$DOTFILES_DIR"/.[!.]*; do
     filename="$(basename "$file")"
     # .git, .gitmodules, .gitignore を除外
     if [[ ! "$filename" =~ ^\.git(modules|ignore)?$ ]]; then
-        ln -fs "$file" ~/"$filename"
+        destination="$HOME/$filename"
+        if [[ -L "$destination" ]]; then
+            if [[ "$(readlink "$destination")" == "$file" ]]; then
+                continue
+            fi
+        elif [[ -d "$destination" ]]; then
+            printf 'ドットファイルのリンク先がディレクトリです: %s\n' "$destination" >&2
+            exit 1
+        fi
+        ln -sfn "$file" "$destination" || exit 1
     fi
 done
 
