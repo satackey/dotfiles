@@ -12,23 +12,15 @@ description: このリポジトリでスキルを追加・更新し、APM でユ
 3. `apm outdated -g` で更新候補を確認する。ロックもリンクしている場合は、既存のリンクを退避し、リンク先のロックを `~/.apm/apm.lock.yaml` に通常ファイルとしてコピーしてからインストールする。APM 1.0.2 はリンク経由でロックを書き換えない。更新したロックを共有する場合は `agent-skills/` に戻し、`bash install.sh` でリンクを張り直す。
 4. ロック済みの構成の復元・照合には、対応するマニフェストとロックファイルをそろえて `apm install -g --frozen` を実行し、`Deployed files verified against apm.lock.yaml` を確認する。
 
-## 外部のスキルを submodule で固定している理由
+## 外部のスキルを submodule で固定する理由
 
-2027-01-02 の決定です([PR #8](https://github.com/satackey/dotfiles/pull/8))。
-
-- marketplace からの導入をやめた
-  - `install.sh` に plugin の名前が増えていくのは、設計として避けたい
-  - 版が固定されず、`install.sh` を流し直しても更新されない
-- 当時の APM(1.0.2)では、本家の pstack を plugin のまま入れられなかった
-  - `plugin.json` が Agent Plugins 形式と判定され、`copilot` 向けにしか配れない
-  - 移植版なら APM で入るものもあったが、第三者の独自の変更と hook が含まれる
-- submodule と symlink なら、両方の問題を避けられた
-  - 本家の中身がそのまま plugin として読み込まれ、agent も使える
+- 版を固定して、どのマシンでも同じ中身にする
   - submodule の commit が lock の代わりになる
-  - `install.sh` は `claude/plugins/*` をまとめてリンクするだけで、plugin の名前を持たない
-- `unslop` と `unslop-anything` も APM から submodule に移した
-  - 呼び名を `<user か org 名>:<スキル名>` にそろえ、同じ名前の衝突を避けるため
-  - 版の固定だけなら APM の `ref` でもできていた
-- その後に分かったこと
-  - plugin のディレクトリではなく `skills/` を指せば、pstack のスキルも APM で配れる。Claude 以外にはこの方法で配っている
-  - この方法では agent と `pstack:` などの接頭辞が失われるので、Claude は plugin のままにしている
+  - marketplace からの導入では版が固定されない
+  - どのエージェントも同じ commit を読む
+- Claude には plugin として丸ごと読ませる
+  - `<user か org 名>:<スキル名>` の呼び名で、同じ名前のスキルを区別できる
+  - plugin の agent も使える
+  - APM 1.0.2 は pstack の `plugin.json` を Agent Plugins 形式と判定し、`copilot` にしか配れない
+- `install.sh` に plugin の名前を持たせない
+  - `claude/plugins/*` をまとめてリンクする
