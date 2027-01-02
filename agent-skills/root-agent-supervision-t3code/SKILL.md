@@ -12,8 +12,8 @@ child にタスクを任せる際は、次の方法が推奨される。特筆�
 - task依頼文に詳細を詰め込むのではなく、概要と詳細も含めて書かれた issue / ticket の link を渡す。
 - childが必要に応じて追加の文脈を得られるように、親スレッドのIDと、依頼の前の関連区間の開始位置(`t3_thread_read` の `afterPosition` に渡す位置)を添える。
 
-- 利用者の追加の指定がない限り、子subagentのmodelは、Codexのsolの最新を、reasoning effort lowで使う。「最新」は、`orchestrator_capabilities` が提示する名前から選び、版番号を決め打ちしない。
-- 他のprojectの作業sessionを新規に作るとき、そのsessionのroot agentには、ClaudeのSonnetの最新を、effort mediumで使う。
+- 利用者の追加の指定がない限り、`delegate_task` の子subagentのmodelは、DeepSeekのflashの最新をreasoning effort highで優先し、次にCodexのsolの最新をreasoning effort lowで使う。「最新」は、`orchestrator_capabilities` が提示する名前から選び、版番号を決め打ちしない。
+- 利用者の追加の指定がない限り、他のprojectの作業sessionを新規に作るとき、そのsessionのroot agentには、Antigravity (`agy`) のheliumの最新をeffort mediumで優先し、次にClaudeのSonnetの最新をeffort mediumで使う。
 
 ## 待つ
 
