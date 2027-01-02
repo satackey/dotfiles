@@ -18,13 +18,13 @@
 
 対象の宛先に既存の通常ファイルがある場合は、APM のリンクを作成せずエラーで終了する。内容を必要に応じてリポジトリ側の対応ファイルに統合し、既存ファイルを退避してから再実行する。例えば `mv ~/.apm/apm.yml ~/.apm/apm.yml.bak` で退避できる。
 
-| エージェント | 配置先 | スキル数 |
-| --- | --- | --- |
-| Claude (`claude`) | `~/.claude/skills/` | 7 |
-| Codex (`codex`) | `~/.agents/skills/` | 4 |
-| Antigravity (`antigravity`) | `~/.gemini/config/skills/` | 4 |
+| エージェント | 配置先 |
+| --- | --- |
+| Claude (`claude`) | `~/.claude/skills/` |
+| Codex (`codex`) | `~/.agents/skills/` |
+| Antigravity (`antigravity`) | `~/.gemini/config/skills/` |
 
-`root-agent-supervision-t3code`、`unslop`、`unslop-anything` の配布先は Claude。残りの 4 スキルは 3 つの配布先すべてに入る。APM 1.0.2 ではマニフェストの `targets` に `antigravity` を書く。`agy` は CLI の `--target` で使える別名。
+個別の配布対象は [apm.yml](apm.yml) を参照。APM 1.0.2 では `agy` は CLI の `--target` で使える Antigravity の別名。
 
 ### npx skills から切り替える場合
 
